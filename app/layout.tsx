@@ -3,6 +3,7 @@ import { SiteFooter } from '@/components/ledger/SiteFooter';
 import type { ReactNode } from 'react';
 import '@/components/ledger/theme.css';
 import type { Metadata } from 'next';
+import { sharedOpenGraph, sharedTwitter } from '@/lib/page-metadata';
 export const metadata: Metadata = {
   metadataBase: new URL('https://maple-ledger.meso-sg.workers.dev'),
   title: {
@@ -23,11 +24,15 @@ export const metadata: Metadata = {
   ],
   applicationName: '메소저장소',
   openGraph: {
-    siteName: '메소저장소 - 메이플 가계부',
+    ...sharedOpenGraph,
     title: '메소저장소 - 메이플 가계부',
     description: '메이플스토리 사냥·보스 수익과 자산을 기록하는 무료 메이플 가계부',
-    locale: 'ko_KR',
-    type: 'website',
+    url: '/',
+  },
+  twitter: {
+    ...sharedTwitter,
+    title: '메소저장소 - 메이플 가계부',
+    description: '메이플스토리 사냥·보스 수익과 자산을 기록하는 무료 메이플 가계부',
   },
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
