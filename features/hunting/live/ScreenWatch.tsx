@@ -13,7 +13,10 @@ import {
   clockMask,
   findFixedIcon,
   FIXED_MIN,
+  GAME_WIDTH,
+  iconAtScale,
   nearBox,
+  uiScales,
   upperHalf,
   type Pixels,
 } from './detectors/template';
@@ -80,6 +83,16 @@ const builtIns: Watcher[] = [
     enabled: true,
   },
 ];
+/**
+ * 1366×768 게임을 1920×1080 전체 화면으로 띄운 노트북 화면에서 잘라 낸 같은 아이콘(45×45).
+ * 늘어난 화면은 번져 보여서 32×32 그림을 키운 것보다 잘 맞는다.
+ */
+const HD_SCALE = 1920 / GAME_WIDTH;
+const HD_ICONS: Record<string, string> = {
+  'auto-buff': '/wealth-potion-hd.png',
+  'auto-janus': '/janus-hd.png',
+  'auto-rune': '/rune-cooldown-hd.png',
+};
 const builtIn = (w: Watcher) => w.id.startsWith('auto-');
 /** 예전에 직접 등록한 알림. 이제 모두 자동으로 찾으므로 감지하지 않고 삭제를 안내한다. */
 const legacy = (w: Watcher) => !builtIn(w);
@@ -178,7 +191,11 @@ export function ScreenWatch({
     let thumbPrev: Uint8ClampedArray | null = null;
     let busy = false;
     let stopped = false;
-    const icons = new Map<string, Pixels>();
+    const icons = new Map<string, { pixels: Pixels; scale: number }[]>();
+    // 배율에 맞춘 아이콘 그림, 아이콘마다 찾은 배율과 전체 찾기에서 배율을 바꿔 본 횟수
+    const scaled = new Map<string, Pixels>();
+    const scaleOf = new Map<string, number>();
+    const scaleTry = new Map<string, number>();
     const counts = new Map<string, Countdown>();
     const lastRead = new Map<string, number>();
     // 아이콘을 마지막으로 찾은 자리(공유 화면 기준)와 위쪽 절반 전체를 찾은 시각
@@ -203,15 +220,29 @@ export function ScreenWatch({
         for (const w of enabled) {
           const now = Date.now();
           if (!w.icon) continue;
-          let icon = icons.get(w.id);
-          if (!icon) {
-            icon = await iconPixels(w.icon);
-            icons.set(w.id, icon);
+          let crops = icons.get(w.id);
+          if (!crops) {
+            const sources = [{ src: w.icon, scale: 1 }];
+            const hd = HD_ICONS[w.id];
+            if (hd) sources.push({ src: hd, scale: HD_SCALE });
+            crops = await Promise.all(
+              sources.map(async (c) => ({ pixels: await iconPixels(c.src), scale: c.scale })),
+            );
+            icons.set(w.id, crops);
           }
-          const iw = icon.width;
-          const ih = icon.height;
-          // 버프 아이콘은 반투명이라 밝기와 관계없이 그림 모양으로 찾는다.
-          const match = (search: Pixels) => findFixedIcon(search, icon);
+          // 창 모드(1배)와 전체 화면(약 1.41배) 중 이 아이콘을 마지막으로 찾은 배율로 본다.
+          const scales = uiScales(frame.width);
+          const iconAt = (scale: number) => {
+            const key = `${w.id}@${scale}`;
+            let pixels = scaled.get(key);
+            if (!pixels) {
+              pixels = iconAtScale(crops, scale);
+              scaled.set(key, pixels);
+            }
+            return pixels;
+          };
+          const tries = scaleTry.get(w.id) ?? 0;
+          let icon = iconAt(scaleOf.get(w.id) ?? scales[tries % scales.length]);
           // 화면 위쪽 절반에서 아이콘을 찾는다. 찾은 뒤에는 그 둘레만 보고, 놓치면 가끔 위쪽 절반 전체를 다시 찾는다.
           const top = upperHalf(frame.width, frame.height);
           const last = where.get(w.id);
@@ -219,16 +250,26 @@ export function ScreenWatch({
           let found = { score: 0, x: 0, y: 0 };
           let origin: Box = top;
           if (last) {
-            origin = nearBox(last, iw, ih, top);
+            origin = nearBox(last, icon.width, icon.height, top);
             search = pixelsOf(frame, origin);
-            found = match(search);
+            // 버프 아이콘은 반투명이라 밝기와 관계없이 그림 모양으로 찾는다.
+            found = findFixedIcon(search, icon);
           }
           if (found.score < w.threshold && now - (wideAt.get(w.id) ?? 0) >= FIXED_WIDE_MS) {
             wideAt.set(w.id, now);
+            // 위쪽 절반 전체는 한 번에 한 배율만 보고, 못 찾으면 다음에는 다른 배율로 본다.
+            const scale = scales[tries % scales.length];
+            icon = iconAt(scale);
             origin = top;
             search = pixelsOf(frame, top);
-            found = match(search);
+            found = findFixedIcon(search, icon);
+            if (found.score >= w.threshold) scaleOf.set(w.id, scale);
+            else scaleTry.set(w.id, tries + 1);
           }
+          const iw = icon.width;
+          const ih = icon.height;
+          // 전체 화면으로 늘어난 게임은 시간 글자가 번져서 읽지 않고, 아이콘이 사라질 때 알린다.
+          const enlarged = Math.abs((scaleOf.get(w.id) ?? 1) - 1) >= 0.05;
           if (search && found.score >= w.threshold)
             where.set(w.id, { x: origin.x + found.x, y: origin.y + found.y });
           const seen: Seen = { icon: !!search && found.score >= w.threshold };
@@ -240,7 +281,7 @@ export function ScreenWatch({
             seen.seconds = done.seconds;
             seen.secondsAt = done.at;
           }
-          if (seen.icon && search && due && !reading.has(w.id)) {
+          if (seen.icon && search && due && !enlarged && !reading.has(w.id)) {
             // 아이콘 안쪽 전체에서 노란 남은 시간 글자("4:44")를 읽는다. 10분 넘게 남은 흰 분 숫자는 읽지 않는다.
             const { total, trimmed } = clockMask(search, { x: found.x, y: found.y, w: iw, h: ih });
             textPx.set(w.id, total);
@@ -270,11 +311,13 @@ export function ScreenWatch({
             present: result.state.icon.value,
             remaining: result.remaining,
             detail:
-              (lastText.get(w.id)
-                ? `읽은 숫자 "${lastText.get(w.id)}" · `
-                : textPx.has(w.id)
-                  ? `노란 시간 글자 ${textPx.get(w.id)}픽셀(10분 넘게 남으면 안 떠요) · `
-                  : '') +
+              (enlarged
+                ? '전체 화면이라 시간은 안 읽고 아이콘이 사라지면 알려요 · '
+                : lastText.get(w.id)
+                  ? `읽은 숫자 "${lastText.get(w.id)}" · `
+                  : textPx.has(w.id)
+                    ? `노란 시간 글자 ${textPx.get(w.id)}픽셀(10분 넘게 남으면 안 떠요) · `
+                    : '') +
               `비슷한 정도 ${Math.round(found.score * 100)}% (기준 ${Math.round(w.threshold * 100)}%)`,
             note: '',
           };

@@ -272,6 +272,55 @@ export function upperHalf(width: number, height: number): Box {
   return { x: 0, y: 0, w: width, h: Math.round(height / 2) };
 }
 
+/** 게임 화면(1366×768)의 기본 가로 크기. 전체 화면이면 이 화면이 모니터 크기로 늘어난다. */
+export const GAME_WIDTH = 1366;
+
+/**
+ * 공유 화면에서 게임 UI가 보이는 배율 후보. 창 모드면 1배, 1366×768 게임을 전체 화면으로 띄우면
+ * 공유 화면 가로 / 1366배(1920이면 약 1.41배)로 아이콘과 글자가 커진다.
+ */
+export function uiScales(frameWidth: number) {
+  const full = frameWidth / GAME_WIDTH;
+  return Math.abs(full - 1) < 0.05 ? [1] : [1, full];
+}
+
+/** 아이콘 그림을 배율에 맞게 늘리거나 줄인다(선형 보간). */
+export function scalePixels(p: Pixels, scale: number): Pixels {
+  const w = Math.max(1, Math.round(p.width * scale));
+  const h = Math.max(1, Math.round(p.height * scale));
+  if (w === p.width && h === p.height) return p;
+  const data = new Uint8ClampedArray(w * h * 4);
+  const at = (v: number, max: number) => Math.min(max - 1, Math.max(0, v));
+  for (let y = 0; y < h; y++) {
+    const fy = at((y + 0.5) / scale - 0.5, p.height);
+    const y0 = Math.floor(fy);
+    const y1 = Math.min(p.height - 1, y0 + 1);
+    const ay = fy - y0;
+    for (let x = 0; x < w; x++) {
+      const fx = at((x + 0.5) / scale - 0.5, p.width);
+      const x0 = Math.floor(fx);
+      const x1 = Math.min(p.width - 1, x0 + 1);
+      const ax = fx - x0;
+      for (let c = 0; c < 4; c++) {
+        const top =
+          p.data[(y0 * p.width + x0) * 4 + c] * (1 - ax) + p.data[(y0 * p.width + x1) * 4 + c] * ax;
+        const bottom =
+          p.data[(y1 * p.width + x0) * 4 + c] * (1 - ax) + p.data[(y1 * p.width + x1) * 4 + c] * ax;
+        data[(y * w + x) * 4 + c] = top * (1 - ay) + bottom * ay;
+      }
+    }
+  }
+  return { width: w, height: h, data };
+}
+
+/** 같은 아이콘을 여러 배율에서 잘라 둔 그림 중, 찾을 배율에 가장 가까운 것을 그 배율로 맞춘다. */
+export function iconAtScale(crops: { pixels: Pixels; scale: number }[], scale: number) {
+  const nearest = crops.reduce((a, b) =>
+    Math.abs(Math.log(b.scale / scale)) < Math.abs(Math.log(a.scale / scale)) ? b : a,
+  );
+  return scalePixels(nearest.pixels, scale / nearest.scale);
+}
+
 /** 지난번 찾은 자리 둘레(아이콘 두 개 폭)만 먼저 본다. 버프가 생기고 사라지며 한두 칸 밀려도 따라간다. */
 export function nearBox(at: { x: number; y: number }, iw: number, ih: number, limit: Box): Box {
   const x = Math.max(limit.x, at.x - iw * 2);

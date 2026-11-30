@@ -5,7 +5,10 @@ import {
   findFixedIcon,
   FIXED_MIN,
   dropSpecks,
+  iconAtScale,
   nearBox,
+  scalePixels,
+  uiScales,
   trimMask,
   upperHalf,
   glyphMask,
@@ -269,6 +272,46 @@ test('a changed minute number over the bottom-left of the icon rim does not hide
   const found = findFixedIcon(screen, template);
   assert.ok(found.score >= FIXED_MIN, String(found.score));
   assert.deepEqual([found.x, found.y], [0, 0]);
+});
+
+test('a full-screen game is searched at the stretched scale too', () => {
+  assert.deepEqual(uiScales(1366), [1]);
+  assert.deepEqual(uiScales(1920), [1, 1920 / 1366]);
+  // 1366×768 게임을 1920×1080 전체 화면으로 띄우면 32px 아이콘이 45px로 커진다(사용자 노트북 2026-11-30).
+  const pattern: Paint = (x, y) =>
+    x >= 3 && x <= 28 && y >= 3 && y <= 28
+      ? [(x * 7 + y * 3) % 200, (x * 5) % 180, (y * 9) % 160]
+      : null;
+  const small = image(32, 32, rect(0, 0, 31, 31, BLACK), pattern);
+  const big = scalePixels(small, 1920 / 1366);
+  assert.equal(big.width, 45);
+  const screen = image(
+    200,
+    80,
+    () => [70, 40, 110],
+    (x, y) => {
+      if (x < 120 || x >= 165 || y < 10 || y >= 55) return null;
+      const i = ((y - 10) * 45 + x - 120) * 4;
+      return [big.data[i], big.data[i + 1], big.data[i + 2]];
+    },
+  );
+  // 1배 그림으로는 못 찾고, 늘린 배율의 그림으로 찾는다.
+  assert.ok(findFixedIcon(screen, small).score < FIXED_MIN);
+  const atScale = iconAtScale([{ pixels: small, scale: 1 }], 1920 / 1366);
+  const found = findFixedIcon(screen, atScale);
+  assert.ok(found.score >= FIXED_MIN, String(found.score));
+  assert.deepEqual([found.x, found.y], [120, 10]);
+  // 여러 배율로 잘라 둔 그림이 있으면 찾을 배율에 가까운 쪽을 쓴다.
+  assert.equal(
+    iconAtScale(
+      [
+        { pixels: small, scale: 1 },
+        { pixels: big, scale: 1920 / 1366 },
+      ],
+      1.4,
+    ),
+    big,
+  );
 });
 
 test('the rune cooldown alerts once as it ends, not ten seconds early', () => {
