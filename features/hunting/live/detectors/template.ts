@@ -59,6 +59,12 @@ export const FIXED_MIN = 0.6;
 const black = (d: Uint8ClampedArray, i: number) => Math.max(d[i], d[i + 1], d[i + 2]) <= 60;
 
 /**
+ * 왼쪽 아래 1/4은 흰 분 숫자("23")가 뜨는 자리다. 템플릿을 자를 때 있던 숫자의 검은 외곽선이
+ * 테두리에 섞여 있고 숫자는 매번 바뀌므로, 이 부분은 테두리 검사에서 뺀다.
+ */
+const minuteCorner = (x: number, y: number, w: number, h: number) => y >= h / 2 && x < w / 2;
+
+/**
  * 고정 아이콘을 찾는다. 버프 아이콘의 검은 테두리는 불투명해서 배경과 관계없이 같으므로,
  * 템플릿 가장자리 3px 안의 검은 픽셀이 85% 이상 검은 자리만 후보로 고르고(빠름),
  * 후보에서만 그림을 iconScore로 재서 가장 높은 자리를 돌려준다.
@@ -71,7 +77,7 @@ export function findFixedIcon(search: Pixels, template: Pixels) {
   for (let y = 0; y < th; y++)
     for (let x = 0; x < tw; x++) {
       const edge = x < 3 || y < 3 || x >= tw - 3 || y >= th - 3;
-      if (edge && black(t, (y * tw + x) * 4)) rim.push(y, x);
+      if (edge && !minuteCorner(x, y, tw, th) && black(t, (y * tw + x) * 4)) rim.push(y, x);
     }
   const allowed = Math.floor((rim.length / 2) * 0.15);
   let best = { score: 0, x: 0, y: 0 };

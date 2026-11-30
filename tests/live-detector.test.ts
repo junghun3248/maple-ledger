@@ -251,6 +251,26 @@ test('after finding the icon only its surroundings are searched, clipped to the 
   assert.deepEqual(nearBox({ x: 92, y: 32 }, 8, 8, top), { x: 76, y: 16, w: 24, h: 24 });
 });
 
+test('a changed minute number over the bottom-left of the icon rim does not hide the icon', () => {
+  // 템플릿을 자를 때 왼쪽 아래 테두리가 분 숫자("23") 외곽선으로 검었다. 지금 화면에서는 "3:01"이 떠서
+  // 그 자리가 검지 않다(사용자 화면 2026-11-30). 테두리 검사는 그 1/4을 보지 않는다.
+  const pattern: Paint = (x, y) =>
+    x >= 3 && x <= 28 && y >= 3 && y <= 28
+      ? [(x * 7 + y * 3) % 200, (x * 5) % 180, (y * 9) % 160]
+      : null;
+  const template = image(32, 32, rect(0, 0, 31, 31, BLACK), pattern);
+  const screen = image(
+    32,
+    32,
+    rect(0, 0, 31, 31, BLACK),
+    pattern,
+    rect(0, 16, 15, 31, [90, 120, 140]),
+  );
+  const found = findFixedIcon(screen, template);
+  assert.ok(found.score >= FIXED_MIN, String(found.score));
+  assert.deepEqual([found.x, found.y], [0, 0]);
+});
+
 test('the rune cooldown alerts once as it ends, not ten seconds early', () => {
   // 4:40(280초) 남은 쿨타임 아이콘 → 2초 남은 278초에 한 번 "룬 쓸 수 있어요"
   assert.deepEqual(simulate(janus(280, [0]), 320, RUNE_ALERT_AT), [278]);
