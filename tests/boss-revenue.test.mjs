@@ -63,6 +63,12 @@ test('changing a boss difficulty in the roster drops the old clear mark for Nexo
   assert.equal(same.clearedBy, 'manual');
   assert.equal(same.crystal, old.crystal);
 });
+test('a newly picked boss starts uncleared only for Nexon-linked characters', () => {
+  const boss = { name: '검은 마법사', difficulty: '익스트림', period: 'month', price: 18000000000 };
+  assert.equal(rosterRun(undefined, boss, '2026-12-01', 2, true).cleared, false);
+  assert.equal(rosterRun(undefined, boss, '2026-12-01', 2, false).cleared, true);
+  assert.equal(rosterRun(undefined, boss, '2026-12-01', 2, true).party, 2);
+});
 test('quantity, solo, no-fee, and missing price', () => {
   const r = run();
   r.party = 1;

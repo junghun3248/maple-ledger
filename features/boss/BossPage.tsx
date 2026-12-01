@@ -57,13 +57,10 @@ export function BossPage({
     () => book.state.characters.filter((c) => !visible || visible.includes(c.id)),
     [book.state.characters, visible],
   );
-  const openRoster = useCallback(
-    (id: string) => {
-      setSelected(id);
-      setDialog(period === 'week' ? 'roster' : 'add');
-    },
-    [period],
-  );
+  const openRoster = useCallback((id: string) => {
+    setSelected(id);
+    setDialog('roster');
+  }, []);
   const openManage = useCallback((id: string) => {
     setSelected(id);
     setDialog('manage');
@@ -344,9 +341,11 @@ export function BossPage({
             <button className="secondary" onClick={() => setDialog('roster')}>
               보스 구성 수정
             </button>
-            <button className="secondary" onClick={() => setDialog('add')}>
-              {period === 'month' ? '월간 보스 추가' : '개별 보스 추가'}
-            </button>
+            {period === 'week' && (
+              <button className="secondary" onClick={() => setDialog('add')}>
+                개별 보스 추가
+              </button>
+            )}
             <button
               className="quiet"
               onClick={() => {
@@ -383,6 +382,7 @@ export function BossPage({
           character={character}
           catalog={catalog}
           date={date}
+          period={period}
           saved={book.state.presets || []}
           onClose={close}
           onApply={(runs) => {
@@ -405,15 +405,14 @@ export function BossPage({
       )}
       {dialog === 'add' && (
         <AddBossDialog
-          catalog={catalog.filter(
-            (b) =>
-              b.period === period &&
-              (period !== 'month' ||
-                (b.name === '검은 마법사' && ['하드', '익스트림'].includes(b.difficulty))),
-          )}
-          monthly={period === 'month'}
+          catalog={catalog.filter((b) => b.period === 'week')}
+          linked={!!character?.nexonId}
           date={date}
-          onAdd={addRun}
+          onAdd={(r) => {
+            const ok = addRun(r);
+            if (ok && character?.nexonId) setTimeout(() => void sync.sync(true), 0);
+            return ok;
+          }}
           onClose={close}
         />
       )}

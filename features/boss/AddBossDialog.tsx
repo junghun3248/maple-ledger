@@ -5,13 +5,14 @@ import { Dialog } from '@/components/ledger/Dialog';
 
 export function AddBossDialog({
   catalog,
-  monthly = false,
+  linked = false,
   date,
   onAdd,
   onClose,
 }: {
   catalog: BossDefinition[];
-  monthly?: boolean;
+  /** 넥슨 연동 캐릭터면 미클리어로 넣고 넥슨 기록을 따른다. */
+  linked?: boolean;
   date: string;
   onAdd: (r: Run) => boolean;
   onClose: () => void;
@@ -24,11 +25,11 @@ export function AddBossDialog({
     [price, setPrice] = useState('0');
   const b = catalog.find((b) => b.id === id);
   return (
-    <Dialog title={monthly ? '월간 보스 추가' : '개별 보스 추가'} onClose={onClose}>
+    <Dialog title="개별 보스 추가" onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!b && (monthly || !name.trim())) return;
+          if (!b && !name.trim()) return;
           if (
             onAdd({
               id: crypto.randomUUID(),
@@ -39,7 +40,7 @@ export function AddBossDialog({
               party,
               crystal: b ? String(b.price) : price,
               fee: 500,
-              cleared: true,
+              cleared: !linked,
               drops: [],
             })
           )
@@ -54,7 +55,7 @@ export function AddBossDialog({
                 {b.name} · {b.difficulty}
               </option>
             ))}
-            {!monthly && <option value="custom">직접 입력</option>}
+            <option value="custom">직접 입력</option>
           </select>
         </label>
         {!b && (

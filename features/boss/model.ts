@@ -40,7 +40,8 @@ export function summarizeRuns(runs: Run[]) {
 /**
  * 주간 보스 구성에서 고른 보스를 정산표 기록으로 만든다. 같은 보스가 있으면 그 기록을 이어 쓴다.
  * 난이도를 바꾸면 이전 난이도의 클리어 표시(직접 설정 포함)는 맞지 않으므로, 넥슨 연동 캐릭터는
- * 미클리어로 되돌려 다음 조회 결과를 따르게 한다.
+ * 미클리어로 되돌려 다음 조회 결과를 따르게 한다. 새로 넣는 보스도 넥슨 연동 캐릭터는 미클리어로 시작한다
+ * (아직 안 깬 보스가 클리어로 보이지 않게). 연동이 없으면 예전처럼 클리어로 시작한다.
  */
 export function rosterRun(
   old: Run | undefined,
@@ -50,7 +51,7 @@ export function rosterRun(
   linked: boolean,
 ): Run {
   const same = old?.difficulty === boss.difficulty;
-  const base = old || { id: crypto.randomUUID(), date, fee: 500, cleared: true, drops: [] };
+  const base = old || { id: crypto.randomUUID(), date, fee: 500, cleared: !linked, drops: [] };
   const run: Run = {
     ...base,
     name: boss.name,
