@@ -385,7 +385,12 @@ export function BossPage({
           date={date}
           saved={book.state.presets || []}
           onClose={close}
-          onApply={(runs) => updateCharacter({ ...character, runs })}
+          onApply={(runs) => {
+            const ok = updateCharacter({ ...character, runs });
+            // 난이도를 바꿨을 수 있으니 넥슨 클리어 기록을 바로 다시 확인한다(10분 간격을 기다리지 않는다).
+            if (ok && character.nexonId) setTimeout(() => void sync.sync(true), 0);
+            return ok;
+          }}
           onSavePreset={(name, selection) => {
             const old = book.state.presets || [];
             book.change({

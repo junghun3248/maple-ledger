@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import type { BossDefinition, Character, Run, RosterChoice } from '@/contracts/boss/state';
 import { Dialog } from '@/components/ledger/Dialog';
-import { weekKey, money } from './model';
+import { weekKey, money, rosterRun } from './model';
 import { presets, selectionsFor } from './presets';
 export function RosterDialog({
   character,
@@ -34,16 +34,7 @@ export function RosterDialog({
     [preset, setPreset] = useState('builtin-0');
   function fromBoss(b: BossDefinition, n = party): Run {
     const old = current.find((r) => r.name === b.name);
-    return {
-      ...(old || { id: crypto.randomUUID(), date, fee: 500, cleared: true, drops: [] }),
-      name: b.name,
-      difficulty: b.difficulty,
-      soloRatio: old?.difficulty === b.difficulty ? old.soloRatio : undefined,
-      ratioMinutes: old?.difficulty === b.difficulty ? old.ratioMinutes : undefined,
-      period: b.period,
-      party: old?.party || n,
-      crystal: old?.difficulty === b.difficulty ? old.crystal : String(b.price),
-    };
+    return rosterRun(old, b, date, n, !!character.nexonId);
   }
   function choose(b: BossDefinition) {
     const old = selection.find((r) => r.name === b.name);

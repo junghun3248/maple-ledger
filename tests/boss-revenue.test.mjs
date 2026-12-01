@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   crystalIfAllCleared,
+  rosterRun,
   settle,
   summarizeRuns,
   weekKey,
@@ -43,6 +44,24 @@ test('crystal total if every registered boss is cleared ignores the cleared flag
   assert.equal(crystalIfAllCleared([a, b]), 8150000n + 81000000n);
   assert.equal(summarizeRuns([a, b]).crystal, 8150000n);
   assert.equal(crystalIfAllCleared([]), 0n);
+});
+test('changing a boss difficulty in the roster drops the old clear mark for Nexon-linked characters', () => {
+  const old = { ...run(), cleared: true, clearedBy: 'manual', soloRatio: 0.5 };
+  const hard = { name: '스우', difficulty: '익스트림', period: 'week', price: 604000000 };
+  const changed = rosterRun(old, hard, '2026-10-28', 1, true);
+  assert.equal(changed.id, old.id);
+  assert.equal(changed.difficulty, '익스트림');
+  assert.equal(changed.crystal, '604000000');
+  assert.equal(changed.cleared, false);
+  assert.equal('clearedBy' in changed, false);
+  assert.equal(changed.soloRatio, undefined);
+  assert.equal(changed.party, old.party);
+  // 넥슨 연동이 없으면 바꿀 기록이 없으니 클리어 표시를 그대로 둔다.
+  assert.equal(rosterRun(old, hard, '2026-10-28', 1, false).clearedBy, 'manual');
+  // 같은 난이도를 다시 고르면 기록을 그대로 둔다.
+  const same = rosterRun(old, { ...hard, difficulty: '하드' }, '2026-10-28', 1, true);
+  assert.equal(same.clearedBy, 'manual');
+  assert.equal(same.crystal, old.crystal);
 });
 test('quantity, solo, no-fee, and missing price', () => {
   const r = run();
