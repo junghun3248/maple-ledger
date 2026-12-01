@@ -172,7 +172,7 @@ export function BossPage({
             <span>이번 주 수익 / 전체 수익</span>
             {/* 전체 수익: 등록한 보스를 다 깨서 결정석을 다 먹었을 때 + 지금까지 얻은 물욕템 */}
             <strong className="week-split">
-              <span>{money(weekly.total)}</span> /{' '}
+              <span>{money(weekly.total)} /</span>
               <span>{money(fullCrystal + weekly.loot)} 메소</span>
             </strong>
             <div>

@@ -617,9 +617,9 @@
 .boss-dashboard .stats article.week-hero strong {
   color: var(--on-accent);
 }
-/* 이번 주 / 전체 수익: 금액 중간에서 줄이 바뀌지 않게 금액마다 묶는다. */
+/* 이번 주 / 전체 수익: 금액마다 한 줄씩, 금액 중간에서는 줄이 바뀌지 않게 한다. */
 .boss-dashboard .stats .week-split span {
-  display: inline;
+  display: block;
   margin: 0;
   font: inherit;
   letter-spacing: inherit;
