@@ -17,7 +17,7 @@ import { CharacterDialog } from './CharacterDialog';
 import { SchedulerDialog } from './SchedulerDialog';
 import { RosterDialog, AddBossDialog } from './RosterDialog';
 import { RunDialog } from './RunDialog';
-import { dateKey, weekKey, money, sumRuns, summarizeRuns } from './model';
+import { crystalIfAllCleared, dateKey, weekKey, money, sumRuns, summarizeRuns } from './model';
 
 export function BossPage({
   catalog,
@@ -42,10 +42,9 @@ export function BossPage({
   const all = useMemo(() => book.state.characters.flatMap((c) => c.runs), [book.state.characters]);
   const week = weekKey(date);
   const month = date.slice(0, 7);
-  const weekly = useMemo(
-    () => summarizeRuns(all.filter((r) => weekKey(r.date) === week)),
-    [all, week],
-  );
+  const weekRuns = useMemo(() => all.filter((r) => weekKey(r.date) === week), [all, week]);
+  const weekly = useMemo(() => summarizeRuns(weekRuns), [weekRuns]);
+  const fullCrystal = useMemo(() => crystalIfAllCleared(weekRuns), [weekRuns]);
   const characterTotal = useMemo(
     () => sumRuns(character?.runs.filter((r) => weekKey(r.date) === week) || []),
     [character, week],
@@ -175,6 +174,14 @@ export function BossPage({
             <div>
               결정석 {money(weekly.crystal)} + 물욕템 {money(weekly.loot)}
             </div>
+            {fullCrystal > 0n && (
+              <small>
+                결정석 다 먹으면 {money(fullCrystal)} 메소
+                {fullCrystal > weekly.crystal
+                  ? ` · 남은 결정석 ${money(fullCrystal - weekly.crystal)}`
+                  : ' · 다 먹었어요'}
+              </small>
+            )}
           </article>
           <article>
             <span>{character?.name || '선택한 캐릭터'} · 이번 주</span>

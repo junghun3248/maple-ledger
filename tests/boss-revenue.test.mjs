@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { settle, summarizeRuns, weekKey, validState } from '../features/boss/model.ts';
+import {
+  crystalIfAllCleared,
+  settle,
+  summarizeRuns,
+  weekKey,
+  validState,
+} from '../features/boss/model.ts';
 import { bossAction } from '../server/ledger/boss-store.ts';
 const run = () => ({
   id: 'r1',
@@ -30,6 +36,13 @@ test('unobtained items and uncleared crystals are excluded', () => {
   assert.equal(settle(r).total, 0n);
   r.cleared = true;
   assert.equal(settle(r).crystal, BigInt(r.crystal) / BigInt(r.party));
+});
+test('crystal total if every registered boss is cleared ignores the cleared flag and loot', () => {
+  const a = run();
+  const b = { ...run(), id: 'r2', name: '윌', party: 1, crystal: '81000000', cleared: false };
+  assert.equal(crystalIfAllCleared([a, b]), 8150000n + 81000000n);
+  assert.equal(summarizeRuns([a, b]).crystal, 8150000n);
+  assert.equal(crystalIfAllCleared([]), 0n);
 });
 test('quantity, solo, no-fee, and missing price', () => {
   const r = run();

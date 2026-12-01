@@ -37,6 +37,10 @@ export function summarizeRuns(runs: Run[]) {
   return { crystal, loot, total: crystal + loot, missing };
 }
 
+/** 등록한 보스를 모두 깨서 결정석을 다 팔았을 때의 내 몫(클리어 여부와 관계없이) */
+export const crystalIfAllCleared = (runs: Run[]) =>
+  runs.reduce((n, r) => n + BigInt(r.crystal || 0) / BigInt(r.party), 0n);
+
 export const validState = (s: unknown): s is BossState => bossStateSchema.safeParse(s).success;
 export const sumRuns = (runs: Run[]) => runs.reduce((n, r) => n + settle(r).total, 0n);
 

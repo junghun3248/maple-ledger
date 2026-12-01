@@ -617,6 +617,12 @@
 .boss-dashboard .stats article.week-hero strong {
   color: var(--on-accent);
 }
+.boss-dashboard .stats article.week-hero small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
 .boss-dashboard .stats article.week-hero small,
 .boss-dashboard .stats article.week-hero > span {
   color: color-mix(in srgb, var(--on-accent) 72%, var(--accent));
