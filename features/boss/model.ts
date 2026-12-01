@@ -66,6 +66,8 @@ export function rosterRun(
     run.cleared = false;
     delete run.clearedBy;
   }
+  // 사이트에서 고른 난이도는 넥슨 동기화가 스케줄러 난이도로 되돌리지 않게 표시한다.
+  if (!same) run.difficultyBy = 'manual';
   return run;
 }
 

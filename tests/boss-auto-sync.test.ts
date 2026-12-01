@@ -156,9 +156,11 @@ test('a board run with another difficulty follows the scheduler difficulty', () 
   assert.equal(r.soloRatio, undefined);
   assert.equal(r.party, 2);
   // 직접 바꾼 기록이나 드롭을 적은 기록은 그대로 둔다.
+  // 사이트에서 직접 고른 난이도(예: 스케줄러는 하드 검마, 사이트는 익스트림 2인)도 그대로 둔다.
   for (const patch of [
     { clearedBy: 'manual' as const },
     { drops: [{ id: 'd', name: '칠흑', icon: '', selected: true, qty: 1, price: '5' }] },
+    { difficultyBy: 'manual' as const },
   ]) {
     const kept = applySync(
       state([run({ difficulty: '노멀', ...patch })]),

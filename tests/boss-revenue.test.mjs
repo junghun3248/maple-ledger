@@ -56,6 +56,7 @@ test('changing a boss difficulty in the roster drops the old clear mark for Nexo
   assert.equal('clearedBy' in changed, false);
   assert.equal(changed.soloRatio, undefined);
   assert.equal(changed.party, old.party);
+  assert.equal(changed.difficultyBy, 'manual');
   // 넥슨 연동이 없으면 바꿀 기록이 없으니 클리어 표시를 그대로 둔다.
   assert.equal(rosterRun(old, hard, '2026-10-28', 1, false).clearedBy, 'manual');
   // 같은 난이도를 다시 고르면 기록을 그대로 둔다.

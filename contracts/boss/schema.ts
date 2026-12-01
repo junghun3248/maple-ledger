@@ -24,6 +24,8 @@ export const runSchema = z.object({
   cleared: z.boolean(),
   // manual: 사용자가 직접 바꾼 값으로 API 동기화가 덮어쓰지 않는다. api: 넥슨 완료 표시로 설정.
   clearedBy: z.enum(['manual', 'api']).optional(),
+  // manual: 사이트에서 직접 고른 난이도. 넥슨 스케줄러에 다른 난이도가 등록돼 있어도 바꾸지 않는다.
+  difficultyBy: z.literal('manual').optional(),
   soloRatio: z.number().finite().min(0.01).max(1000000).optional(),
   ratioMinutes: z.number().finite().min(0.1).max(120).optional(),
   drops: z
