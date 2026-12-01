@@ -87,6 +87,11 @@
   border-radius: 10px;
   margin: 12px 0;
 }
+.boss-import-action > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .income-date-filter {
   display: flex;
   align-items: center;

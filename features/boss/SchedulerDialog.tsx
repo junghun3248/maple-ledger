@@ -163,6 +163,12 @@ export function SchedulerDialog({
       if (token === epoch.current) setBusy(false);
     }
   }
+  const imported = drafts.length > 0;
+  const action = useRef<HTMLDivElement>(null);
+  // 위쪽 단계가 접히면 스크롤 위치와 관계없이 추가 버튼이 보이게 한다.
+  useEffect(() => {
+    if (imported) action.current?.scrollIntoView({ block: 'nearest' });
+  }, [imported]);
   function selection(ids: string[]) {
     setSelected(ids.slice(0, 36));
     setDrafts([]);
@@ -175,101 +181,106 @@ export function SchedulerDialog({
         onClose();
       }}
     >
-      <details>
-        <summary>API 키 발급·입력 방법</summary>
-        <a href="https://openapi.nexon.com/ko/" target="_blank" rel="noopener noreferrer">
-          넥슨 Open API 열기 ↗
-        </a>
-        <ol>
-          <li>캐릭터가 있는 넥슨 계정으로 로그인</li>
-          <li>내 애플리케이션에서 메이플스토리 등록</li>
-          <li>발급한 API Key를 아래에 입력</li>
-          <li>게임 내 스케줄러에 가는 보스를 등록하고 가져오기</li>
-        </ol>
-      </details>
-      <p className="muted">
-        조회한 키는 이 브라우저에서 재사용합니다. 서버 기록장에는 저장하지 않아요.
-      </p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void loadWorlds();
-        }}
-      >
-        <label>
-          넥슨 Open API 키
-          <input
-            type="password"
-            required
-            value={key}
+      {/* 보스를 조회한 뒤에는 키·월드·캐릭터 고르기를 접고 "정산표에 추가"를 맨 위에 보여 준다. */}
+      {!imported && (
+        <>
+          <details>
+            <summary>API 키 발급·입력 방법</summary>
+            <a href="https://openapi.nexon.com/ko/" target="_blank" rel="noopener noreferrer">
+              넥슨 Open API 열기 ↗
+            </a>
+            <ol>
+              <li>캐릭터가 있는 넥슨 계정으로 로그인</li>
+              <li>내 애플리케이션에서 메이플스토리 등록</li>
+              <li>발급한 API Key를 아래에 입력</li>
+              <li>게임 내 스케줄러에 가는 보스를 등록하고 가져오기</li>
+            </ol>
+          </details>
+          <p className="muted">
+            조회한 키는 이 브라우저에서 재사용합니다. 서버 기록장에는 저장하지 않아요.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loadWorlds();
+            }}
+          >
+            <label>
+              넥슨 Open API 키
+              <input
+                type="password"
+                required
+                value={key}
+                disabled={busy}
+                onChange={(e) => {
+                  epoch.current++;
+                  setKey(e.target.value);
+                  setRoster([]);
+                  setWorld('');
+                  setCharacters([]);
+                  setStatus('');
+                  selection([]);
+                }}
+              />
+            </label>
+            <button className="primary" disabled={busy}>
+              월드 목록 불러오기
+            </button>
+          </form>
+          <button
+            className="quiet"
             disabled={busy}
-            onChange={(e) => {
-              epoch.current++;
-              setKey(e.target.value);
+            onClick={() => {
+              try {
+                localStorage.removeItem(storage);
+              } catch {}
+              setKey('');
               setRoster([]);
               setWorld('');
-              setCharacters([]);
               setStatus('');
+              setCharacters([]);
               selection([]);
             }}
-          />
-        </label>
-        <button className="primary" disabled={busy}>
-          월드 목록 불러오기
-        </button>
-      </form>
-      <button
-        className="quiet"
-        disabled={busy}
-        onClick={() => {
-          try {
-            localStorage.removeItem(storage);
-          } catch {}
-          setKey('');
-          setRoster([]);
-          setWorld('');
-          setStatus('');
-          setCharacters([]);
-          selection([]);
-        }}
-      >
-        저장한 API 키 삭제 / 변경
-      </button>
-      {roster.length > 0 && (
-        <section className="scheduler-world-selection" aria-label="조회할 월드 선택">
-          <label>
-            월드 선택
-            <select
-              value={world}
-              disabled={busy}
-              onChange={(e) => {
-                epoch.current++;
-                setWorld(e.target.value);
-                setCharacters([]);
-                selection([]);
-                setStatus('선택한 월드의 캐릭터만 전투력을 조회합니다.');
-              }}
-            >
-              <option value="">월드를 선택해 주세요</option>
-              {worlds.map(([name, count]) => (
-                <option key={name} value={name}>
-                  {name} ({count}명)
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="muted">선택한 월드만 상세 조회 · 전투력 1,000만 초과 캐릭터 표시</p>
-          <button
-            className="primary"
-            disabled={busy || !world}
-            onClick={() => void loadCharacters()}
           >
-            {world ? `${world} 캐릭터 불러오기` : '월드 선택 후 캐릭터 불러오기'}
+            저장한 API 키 삭제 / 변경
           </button>
-        </section>
+          {roster.length > 0 && (
+            <section className="scheduler-world-selection" aria-label="조회할 월드 선택">
+              <label>
+                월드 선택
+                <select
+                  value={world}
+                  disabled={busy}
+                  onChange={(e) => {
+                    epoch.current++;
+                    setWorld(e.target.value);
+                    setCharacters([]);
+                    selection([]);
+                    setStatus('선택한 월드의 캐릭터만 전투력을 조회합니다.');
+                  }}
+                >
+                  <option value="">월드를 선택해 주세요</option>
+                  {worlds.map(([name, count]) => (
+                    <option key={name} value={name}>
+                      {name} ({count}명)
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="muted">선택한 월드만 상세 조회 · 전투력 1,000만 초과 캐릭터 표시</p>
+              <button
+                className="primary"
+                disabled={busy || !world}
+                onClick={() => void loadCharacters()}
+              >
+                {world ? `${world} 캐릭터 불러오기` : '월드 선택 후 캐릭터 불러오기'}
+              </button>
+            </section>
+          )}
+        </>
       )}
       <p role="status">{status}</p>
-      {characters.length > 0 && (
+      {!imported && characters.length > 0 && (
         <>
           <p className="muted">전투력 1,000만 초과만 표시 · 여러 명 선택 가능</p>
           <div className="selection-tools">
@@ -321,29 +332,34 @@ export function SchedulerDialog({
           </button>
         </>
       )}
-      {drafts.length > 0 && (
-        <div className="boss-import-action">
+      {imported && (
+        <div className="boss-import-action" ref={action}>
           <strong>
             조회 완료 · {drafts.reduce((n, d) => n + d.selection.selected.length, 0)}마리
           </strong>
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => {
-              try {
-                const result = mergeCharacterBatch(
-                  state,
-                  drafts.map((d) => forBoardDate(d, targetDate)),
-                );
-                onApply(bossStateSchema.parse(result.state), targetDate);
-                onClose();
-              } catch (e) {
-                setStatus(errorMessage(e));
-              }
-            }}
-          >
-            {drafts.length}명 정산표에 한 번에 추가
-          </button>
+          <div>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                try {
+                  const result = mergeCharacterBatch(
+                    state,
+                    drafts.map((d) => forBoardDate(d, targetDate)),
+                  );
+                  onApply(bossStateSchema.parse(result.state), targetDate);
+                  onClose();
+                } catch (e) {
+                  setStatus(errorMessage(e));
+                }
+              }}
+            >
+              {drafts.length}명 정산표에 한 번에 추가
+            </button>
+            <button className="quiet" disabled={busy} onClick={() => setDrafts([])}>
+              캐릭터 다시 고르기
+            </button>
+          </div>
         </div>
       )}
       {drafts.map((draft) => (
