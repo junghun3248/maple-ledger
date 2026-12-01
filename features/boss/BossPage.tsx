@@ -42,11 +42,16 @@ export function BossPage({
   const all = useMemo(() => book.state.characters.flatMap((c) => c.runs), [book.state.characters]);
   const week = weekKey(date);
   const month = date.slice(0, 7);
-  const weekRuns = useMemo(() => all.filter((r) => weekKey(r.date) === week), [all, week]);
+  // 주간 카드는 주간 보스만 센다. 월간 보스(검은 마법사)는 월 수익에 들어간다.
+  const weekRuns = useMemo(
+    () => all.filter((r) => r.period === 'week' && weekKey(r.date) === week),
+    [all, week],
+  );
   const weekly = useMemo(() => summarizeRuns(weekRuns), [weekRuns]);
   const fullCrystal = useMemo(() => crystalIfAllCleared(weekRuns), [weekRuns]);
   const characterTotal = useMemo(
-    () => sumRuns(character?.runs.filter((r) => weekKey(r.date) === week) || []),
+    () =>
+      sumRuns(character?.runs.filter((r) => r.period === 'week' && weekKey(r.date) === week) || []),
     [character, week],
   );
   const monthTotal = useMemo(
@@ -166,7 +171,7 @@ export function BossPage({
         </div>
         <section className="stats" aria-label="주간 수익 요약">
           <article className="week-hero">
-            <span>이번 주 수익 / 전체 수익</span>
+            <span>주간 보스 · 이번 주 수익 / 전체 수익</span>
             {/* 전체 수익: 등록한 보스를 다 깨서 결정석을 다 먹었을 때 + 지금까지 얻은 물욕템 */}
             <strong className="week-split">
               <span>{money(weekly.total)} /</span>
