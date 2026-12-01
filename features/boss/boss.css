@@ -617,11 +617,14 @@
 .boss-dashboard .stats article.week-hero strong {
   color: var(--on-accent);
 }
-.boss-dashboard .stats article.week-hero small {
-  display: block;
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.5;
+/* 이번 주 / 전체 수익: 금액 중간에서 줄이 바뀌지 않게 금액마다 묶는다. */
+.boss-dashboard .stats .week-split span {
+  display: inline;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  white-space: nowrap;
 }
 .boss-dashboard .stats article.week-hero small,
 .boss-dashboard .stats article.week-hero > span {

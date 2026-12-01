@@ -169,19 +169,15 @@ export function BossPage({
         </div>
         <section className="stats" aria-label="주간 수익 요약">
           <article className="week-hero">
-            <span>이번 주 수익</span>
-            <strong>{money(weekly.total)} 메소</strong>
+            <span>이번 주 수익 / 전체 수익</span>
+            {/* 전체 수익: 등록한 보스를 다 깨서 결정석을 다 먹었을 때 + 지금까지 얻은 물욕템 */}
+            <strong className="week-split">
+              <span>{money(weekly.total)}</span> /{' '}
+              <span>{money(fullCrystal + weekly.loot)} 메소</span>
+            </strong>
             <div>
               결정석 {money(weekly.crystal)} + 물욕템 {money(weekly.loot)}
             </div>
-            {fullCrystal > 0n && (
-              <small>
-                결정석 다 먹으면 {money(fullCrystal)} 메소
-                {fullCrystal > weekly.crystal
-                  ? ` · 남은 결정석 ${money(fullCrystal - weekly.crystal)}`
-                  : ' · 다 먹었어요'}
-              </small>
-            )}
           </article>
           <article>
             <span>{character?.name || '선택한 캐릭터'} · 이번 주</span>
