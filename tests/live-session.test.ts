@@ -43,6 +43,14 @@ test('saved state from older versions still loads', () => {
   assert.deepEqual(readLiveState('{bad'), initialLiveState);
 });
 
+test('silent mode is off by default and older saved settings load with it off', () => {
+  assert.equal(initialLiveState.silent, false);
+  const older: Partial<typeof initialLiveState> = { ...initialLiveState };
+  delete older.silent;
+  assert.equal(readLiveState(JSON.stringify(older)).silent, false);
+  assert.equal(readLiveState(JSON.stringify({ ...initialLiveState, silent: true })).silent, true);
+});
+
 test('prefill carries minutes and digit-only readings', () => {
   assert.equal(prefillSchema.safeParse({ date: '2026-11-21', minutes: 0 }).success, false);
   assert.deepEqual(prefillSchema.parse({ date: '2026-11-21', minutes: 62, bm: '12345' }), {

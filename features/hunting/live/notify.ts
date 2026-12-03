@@ -27,10 +27,16 @@ export function beep(volume: number) {
 
 export const notificationsSupported = () => typeof Notification !== 'undefined';
 
+/** 무음 모드 팝업. 소리가 없으니 닫을 때까지 화면에 남긴다. 같은 종류는 한 장으로 바꿔 띄운다. */
 export function showNotification(title: string, body: string) {
   if (!notificationsSupported() || Notification.permission !== 'granted') return;
   try {
-    new Notification(title, { body, tag: 'maple-hunt-' + title, silent: true });
+    new Notification(title, {
+      body,
+      tag: 'maple-hunt-' + body,
+      silent: true,
+      requireInteraction: true,
+    });
   } catch {
     // 일부 모바일 브라우저는 페이지에서 직접 만든 알림을 막는다.
   }

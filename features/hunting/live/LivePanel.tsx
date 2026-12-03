@@ -91,8 +91,9 @@ export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => vo
 
   function ring(kind: VoiceKind) {
     setAlert(voiceLines[kind]);
-    if (stateRef.current.sound) void playVoice(kind, stateRef.current.volume);
-    showNotification('재획 타이머', voiceLines[kind]);
+    // 무음 모드면 소리 없이 화면 팝업으로만, 아니면 지금처럼 음성으로만 알린다.
+    if (stateRef.current.silent) showNotification('재획 타이머', voiceLines[kind]);
+    else if (stateRef.current.sound) void playVoice(kind, stateRef.current.volume);
   }
 
   function begin() {
@@ -229,9 +230,25 @@ export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => vo
             <input
               type="checkbox"
               checked={state.sound}
+              disabled={state.silent}
               onChange={(e) => update({ sound: e.target.checked })}
             />
             음성
+          </label>
+          <label className="live-check">
+            <input
+              type="checkbox"
+              checked={state.silent}
+              disabled={permission === 'unsupported'}
+              onChange={async (e) => {
+                const on = e.target.checked;
+                update({ silent: on });
+                // 처음 켤 때 팝업 허용을 묻는다.
+                if (on && notificationsSupported() && Notification.permission === 'default')
+                  setPermission(await Notification.requestPermission());
+              }}
+            />
+            무음 모드(화면 팝업)
           </label>
           <label className="live-volume">
             볼륨
@@ -241,7 +258,7 @@ export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => vo
               max={1}
               step={0.05}
               value={state.volume}
-              disabled={!state.sound}
+              disabled={!state.sound || state.silent}
               onChange={(e) => update({ volume: Number(e.target.value) })}
             />
           </label>
@@ -254,21 +271,15 @@ export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => vo
           >
             음성 듣기
           </button>
-          {permission === 'default' && (
-            <button
-              type="button"
-              onClick={async () => setPermission(await Notification.requestPermission())}
-            >
-              브라우저 알림 켜기
-            </button>
-          )}
         </div>
         <p className="live-note">
-          {permission === 'granted'
-            ? '게임 화면을 보고 있어도 브라우저 알림이 떠요.'
-            : permission === 'denied'
-              ? '브라우저 알림이 차단돼 있어요. 주소창의 사이트 설정에서 바꿀 수 있어요.'
-              : '알림을 켜면 게임 화면을 보고 있어도 알림이 떠요.'}{' '}
+          {!state.silent
+            ? '무음 모드를 켜면 소리 대신 화면 오른쪽 아래에 팝업이 떠요(닫을 때까지 남아요).'
+            : permission === 'granted'
+              ? '무음 모드: 소리 없이 팝업으로 알려요. 게임을 전체 화면으로 하면 윈도우가 팝업을 숨길 수 있어요.'
+              : permission === 'denied'
+                ? '팝업 알림이 차단돼 있어요. 주소창 왼쪽 아이콘 → 사이트 설정에서 알림을 허용해 주세요.'
+                : '팝업 알림을 허용해야 무음 모드 알림이 떠요.'}{' '}
           이 탭은 닫지 말고 열어 두세요.
         </p>
         <p className="live-note live-credit">

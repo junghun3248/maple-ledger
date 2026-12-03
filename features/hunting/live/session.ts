@@ -99,6 +99,8 @@ export const liveStateSchema = z.object({
   autoBuff: z.boolean().default(true),
   autoJanus: z.boolean().default(true),
   autoRune: z.boolean().default(true),
+  /** 무음 모드: 소리 대신 화면 팝업(브라우저 알림)으로 알린다. 기본은 꺼짐. */
+  silent: z.boolean().default(false),
 });
 export type LiveState = z.infer<typeof liveStateSchema>;
 
@@ -113,6 +115,7 @@ export const initialLiveState: LiveState = {
   autoBuff: true,
   autoJanus: true,
   autoRune: true,
+  silent: false,
 };
 
 export const startSession = (now: number): Session => ({
