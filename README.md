@@ -37,7 +37,7 @@ Node.js 22.15 이상이 필요합니다. 의존성을 설치한 뒤 `npm run dev
 
 ## 개발 규칙과 리팩토링
 
-[작업 규칙](AGENTS.md) · [이행 계획](docs/refactoring/README.md)
+[작업 규칙](AGENTS.md) · [파일 정리 기준](docs/file-organization.md) · [이행 계획](docs/refactoring/README.md)
 
 `npm run format`, `npm run format:check`, `npm run typecheck`, `npm test`로 포맷과 검증을 실행합니다.
 
