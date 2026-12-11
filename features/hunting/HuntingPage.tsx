@@ -1,6 +1,6 @@
 'use client';
 import { PageHeading } from '@/components/ledger/PageHeading';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import './hunting.css';
 import '@/components/ledger/ledger.css';
@@ -10,10 +10,12 @@ import type { LedgerRecord } from '@/contracts/ledger/request';
 import { BookDialog } from '@/components/ledger/BookDialog';
 import { downloadJson } from '@/lib/ledger/backup';
 import { errorMessage } from '@/lib/ledger/api';
+import { readDevMode } from '@/lib/dev-mode';
 import { useHuntingBook } from './useHuntingBook';
 import { Calendar } from './Calendar';
 import { dateKey, total, signed } from './model';
 import { LivePanel } from './live/LivePanel';
+import { ScreenshotReader } from './ScreenshotReader';
 import type { HuntPrefill } from './live/session';
 type Values = Record<'bm' | 'am' | 'bf' | 'af', string>;
 const empty: Values = { bm: '', am: '', bf: '', af: '' };
@@ -26,7 +28,15 @@ export function HuntingPage() {
     [minutes, setMinutes] = useState(''),
     [memo, setMemo] = useState(''),
     [confirmed, setConfirmed] = useState(false),
-    [showBook, setShowBook] = useState(false);
+    [showBook, setShowBook] = useState(false),
+    // 개발자 모드(건의·제보 운영자 로그인)일 때만 스크린샷 입력을 보여 준다.
+    [developer, setDeveloper] = useState(false),
+    [reading, setReading] = useState(false),
+    [readerKey, setReaderKey] = useState(0);
+  useEffect(() => {
+    const timer = setTimeout(() => setDeveloper(readDevMode()), 0);
+    return () => clearTimeout(timer);
+  }, []);
   const [editing, setEditing] = useState<{ id: string; revision: number } | null>(null);
   const form = useRef<HTMLFormElement>(null),
     file = useRef<HTMLInputElement>(null);
@@ -52,6 +62,8 @@ export function HuntingPage() {
     setMemo('');
     setMinutes('');
     setConfirmed(false);
+    setReaderKey((k) => k + 1);
+    setReading(false);
   }
   function select(d: string) {
     setSelected(d);
@@ -214,6 +226,16 @@ export function HuntingPage() {
                   />
                 </label>
               </div>
+              {developer && (
+                <ScreenshotReader
+                  key={readerKey}
+                  onRead={(next) => {
+                    setValues((v) => ({ ...v, ...next }));
+                    setConfirmed(false);
+                  }}
+                  onBusy={setReading}
+                />
+              )}
               {(['m', 'f'] as const).map((k) => (
                 <section className="value-section" key={k}>
                   <div className="value-title">
@@ -231,6 +253,7 @@ export function HuntingPage() {
                             required
                             inputMode="numeric"
                             pattern="[0-9,]{1,22}"
+                            disabled={reading}
                             value={values[key]}
                             onChange={(e) => {
                               setValues({ ...values, [key]: e.target.value });
@@ -272,7 +295,7 @@ export function HuntingPage() {
                 />
                 숫자를 확인했어요.
               </label>
-              <button id="save" className="primary" disabled={book.busy}>
+              <button id="save" className="primary" disabled={book.busy || reading}>
                 {editing ? '수정한 기록 저장' : '캘린더에 기록하기 ↗'}
               </button>
               {editing && (

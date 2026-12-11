@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { PageHeading } from '@/components/ledger/PageHeading';
+import { writeDevMode } from '@/lib/dev-mode';
 import {
   FEEDBACK_MAX,
   REPLY_MAX,
@@ -106,13 +107,18 @@ export function FeedbackPage() {
       try {
         sessionStorage.setItem(ADMIN_STORAGE, password);
       } catch {}
-      setStatus('운영자 모드예요. 글마다 답글과 삭제가 보여요.');
+      // 운영자로 확인되면 이 브라우저에서 개발자 도구(사냥 기록의 스크린샷 입력)를 켠다.
+      writeDevMode(true);
+      setStatus(
+        '운영자 모드예요. 글마다 답글과 삭제가 보여요. 사냥 기록에 스크린샷 입력도 보여요.',
+      );
     } catch (error) {
       setStatus(message(error));
     }
   }
   function signOut() {
     setAdmin('');
+    writeDevMode(false);
     try {
       sessionStorage.removeItem(ADMIN_STORAGE);
     } catch {}
