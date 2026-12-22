@@ -1,5 +1,7 @@
 # 개발일지
 
+- [2026-12-22: 스크린샷 찍는 법 안내와 Ctrl+V 붙여 넣기](2026-12-22-hunting-capture-guide-paste.md)
+
 - [2026-12-22: 사냥 기록은 스크린샷으로, 재획 타이머는 따로](2026-12-22-hunting-screenshot-timer-page.md)
 
 - [2026-12-22: 보스 API 가져오기 여러 월드 한 번에 고르기](2026-12-22-scheduler-multi-world.md)

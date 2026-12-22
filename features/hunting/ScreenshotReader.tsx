@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import './screenshot-reader.css';
+import { CaptureGuide } from './CaptureGuide';
 import Image from 'next/image';
 import {
   engine,
@@ -108,6 +109,28 @@ export function ScreenshotReader({
       setStatus(errorMessage(e));
     }
   }
+  // Ctrl+V로 붙여 넣은 스크린샷은 사냥 전이 비어 있으면 사냥 전, 아니면 사냥 후 칸에 넣는다.
+  const pasteInto = useRef<(file: File) => void>(() => {});
+  useEffect(() => {
+    pasteInto.current = (file) => {
+      const side: Side = pictures.b ? 'a' : 'b';
+      setStatus((side === 'b' ? '사냥 전' : '사냥 후') + ' 칸에 붙여 넣었어요.');
+      void upload(side, file);
+    };
+  });
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const file = Array.from(e.clipboardData?.files ?? []).find((f) =>
+        f.type.startsWith('image/'),
+      );
+      // 숫자 입력칸에 글자를 붙여 넣는 것은 그대로 두고, 그림이 있을 때만 가로챈다.
+      if (!file) return;
+      e.preventDefault();
+      pasteInto.current(file);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
   function setRegion(i: number, key: keyof Region, value: number) {
     if (
       !Number.isInteger(value) ||
@@ -126,25 +149,7 @@ export function ScreenshotReader({
   return (
     <section className="screenshot-reader" aria-label="스크린샷으로 입력">
       <h3>스크린샷으로 입력</h3>
-      <details className="capture-example">
-        <summary>어떤 화면을 찍나요?</summary>
-        <p>
-          인벤토리를 열고 <b>솔 에르다 조각을 기타 탭 첫 칸</b>에 둔 뒤, 메소 잔액이 보이게 해서
-          사냥 전·후에 한 장씩 찍어 주세요.
-        </p>
-        <div className="capture-example-image">
-          <Image
-            src="/hunting-example.webp"
-            alt="기타 탭 첫 칸의 솔 에르다 조각과 하단 메소 잔액이 보이는 인벤토리 예시"
-            width={799}
-            height={545}
-            unoptimized
-          />
-          <span className="capture-example-slot" aria-hidden="true" />
-          <span className="capture-example-meso" aria-hidden="true" />
-        </div>
-        <p>초록 칸: 기타 탭 첫 칸(솔 에르다 조각) · 노란 칸: 메소 잔액</p>
-      </details>
+      <CaptureGuide />
       <div className="uploads">
         {(['b', 'a'] as const).map((k) => (
           <label
@@ -168,7 +173,7 @@ export function ScreenshotReader({
             ) : (
               <b>＋</b>
             )}
-            <small>클릭하거나 사진을 끌어 놓으세요</small>
+            <small>클릭 · 끌어 놓기 · Ctrl+V</small>
             <input
               type="file"
               disabled={busy}

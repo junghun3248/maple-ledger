@@ -10,21 +10,43 @@
   margin: 0 0 10px;
   font-size: 13px;
 }
-.screenshot-reader .capture-example {
-  margin-bottom: 12px;
+.screenshot-reader .capture-guide-line {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
 }
-.screenshot-reader .capture-example-image {
+/* 찍는 법 안내 창 */
+dialog.capture-guide {
+  width: min(760px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  text-align: left;
+}
+.capture-guide-notice {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.capture-guide ol {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.capture-guide-example {
   position: relative;
-  max-width: 560px;
 }
-.screenshot-reader .capture-example-image img {
+.capture-guide-example img {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 8px;
 }
 /* 예시 사진 위 표시(사진 크기에 맞춘 비율 위치) */
-.screenshot-reader .capture-example-slot {
+.capture-guide-slot {
   position: absolute;
   left: 3.1%;
   top: 17.9%;
@@ -34,7 +56,7 @@
   border-radius: 5px;
   box-shadow: 0 0 0 2px #24441b;
 }
-.screenshot-reader .capture-example-meso {
+.capture-guide-meso {
   position: absolute;
   left: 2%;
   top: 87.8%;
@@ -42,6 +64,16 @@
   height: 4.7%;
   border: 2px solid #ffd56b;
   border-radius: 8px;
+}
+.capture-guide-caption {
+  margin: 8px 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.capture-guide-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .screenshot-reader .uploads {
   display: grid;
