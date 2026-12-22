@@ -156,6 +156,11 @@ function findFragment(data, width, height, template, meso) {
             v = score(x, y, s, false);
           if (v < 25 && (!best || v < best.score)) best = { x, y, s, score: v };
         }
+  // 조각은 기타 탭 첫 칸에 둔다. 첫 칸을 클릭해 선택하면 칸이 파랗게 바뀌어 위 비교로 못 찾거나,
+  // 같은 열의 비슷한 아이콘을 잘못 고른다. 메소 동전 위치로 첫 칸 자리를 계산해 그 자리를 우선한다.
+  const first = meso ? firstSlot(data, width, height, template, meso) : null;
+  if (first && (!best || Math.abs(best.x - first.x) + Math.abs(best.y - first.y) > 20 * first.s))
+    best = first;
   if (!best) return null;
   const s = Math.round(best.s * 10) / 10;
   return {
@@ -166,6 +171,43 @@ function findFragment(data, width, height, template, meso) {
     icon: { x: best.x, y: best.y, w: 41 * s, h: 45 * s },
     score: best.score,
   };
+}
+/** 기타 탭 첫 칸은 메소 동전에서 오른쪽 3px, 위쪽 386px(동전 폭 12px 기준)에 있다. */
+const FIRST_SLOT = { dx: 3, dy: -386, coin: 12 };
+/** 칸 배경(회색)은 선택하면 파랗게 바뀌므로 비교에서 뺀다. */
+const slotBackground = (p) =>
+  p[2] >= 218 && p[2] <= 230 && Math.max(p[2], p[3], p[4]) - Math.min(p[2], p[3], p[4]) < 6;
+/**
+ * 첫 칸 자리에서 조각 아이콘을 확인한다. 선택한 칸은 아이콘에 파란 빛이 덮여 빨강 값이 크게 줄므로
+ * 초록·파랑만 비교한다. 자리 둘레 6px 안에서 가장 잘 맞는 곳을 고르고, 맞지 않으면 null.
+ */
+function firstSlot(data, width, height, template, meso) {
+  const s = meso.coin.w / FIRST_SLOT.coin;
+  const ex = Math.round(meso.coin.x + FIRST_SLOT.dx * s),
+    ey = Math.round(meso.coin.y + FIRST_SLOT.dy * s);
+  const icon = template.filter((p) => !slotBackground(p));
+  let found = null;
+  for (let dy = -6; dy <= 6; dy++)
+    for (let dx = -6; dx <= 6; dx++) {
+      const x = ex + dx,
+        y = ey + dy;
+      let sum = 0;
+      let inside = true;
+      for (const p of icon) {
+        const xx = Math.round(x + p[0] * s),
+          yy = Math.round(y + p[1] * s);
+        if (xx < 0 || xx >= width || yy < 0 || yy >= height) {
+          inside = false;
+          break;
+        }
+        const j = (yy * width + xx) * 4;
+        sum += Math.abs(data[j + 1] - p[3]) + Math.abs(data[j + 2] - p[4]);
+      }
+      if (!inside) continue;
+      const v = sum / (icon.length * 2);
+      if (!found || v < found.score) found = { x, y, s, score: v };
+    }
+  return found && found.score < 20 ? found : null;
 }
 function parseMeso(text) {
   const value = text.replace(/[\s,]/g, '');
@@ -181,4 +223,4 @@ function parseMeso(text) {
   ).toString();
 }
 
-export { findMesoField, findFragment, parseMeso };
+export { findMesoField, findFragment, firstSlot, parseMeso };

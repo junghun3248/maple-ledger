@@ -1,5 +1,6 @@
 import * as MapleFields from './field-detector.js';
 import * as MapleGlyphs from './number-glyphs.js';
+import { readDigits } from './fragment-digits.js';
 let templatePromise, koreanWorker, digitWorker;
 const makeCanvas = (w, h) => {
   const c = document.createElement('canvas');
@@ -133,6 +134,9 @@ async function read(image, fields, report) {
   }
   if (fields.fragment) {
     report('솔 에르다 조각 · 수량 확인 중…');
+    // 1배 화면(수량 칸 높이 13px)이면 게임 숫자 모양으로 바로 읽는다. 못 읽으면 아래 방법으로 넘어간다.
+    const exact = Math.abs(fields.fragment.h - 13) <= 1 ? exactFragment(image, fields.fragment) : null;
+    if (exact !== null) return { meso, fragment: exact, assisted: false, fragmentIssue: null };
     const worker = await (digitWorker ||= Tesseract.createWorker('eng'));
     await worker.setParameters({
       tessedit_char_whitelist: '0123456789',
@@ -152,6 +156,15 @@ async function read(image, fields, report) {
     assisted = fragment !== null && decision.assisted;
   }
   return { meso, fragment, assisted, fragmentIssue };
+}
+function exactFragment(image, box) {
+  try {
+    const crop = rawCrop(image, { x: box.x - 1, y: box.y - 4, w: box.w + 2, h: box.h + 6 });
+    const data = crop.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, crop.width, crop.height);
+    return readDigits(data);
+  } catch {
+    return null;
+  }
 }
 async function resetWorkers() {
   for (const p of [koreanWorker, digitWorker])

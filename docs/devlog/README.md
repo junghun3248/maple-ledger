@@ -1,5 +1,7 @@
 # 개발일지
 
+- [2026-12-22: 솔 에르다 조각 수량 읽기 고침](2026-12-22-fragment-count-reader.md)
+
 - [2026-12-22: 스크린샷 찍는 법 안내와 Ctrl+V 붙여 넣기](2026-12-22-hunting-capture-guide-paste.md)
 
 - [2026-12-22: 사냥 기록은 스크린샷으로, 재획 타이머는 따로](2026-12-22-hunting-screenshot-timer-page.md)
