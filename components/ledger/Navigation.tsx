@@ -13,6 +13,7 @@ import {
   Menu,
   X,
   MessageCircle,
+  Timer,
 } from 'lucide-react';
 import './site-nav.css';
 import { VisitorCount } from './VisitorCount';
@@ -21,6 +22,7 @@ import { QuickAdd } from './QuickAdd';
 const destinations = [
   { path: '/', name: '홈', icon: House },
   { path: '/hunting', name: '사냥 기록', icon: CalendarDays },
+  { path: '/hunting/live', name: '재획 타이머', icon: Timer },
   { path: '/boss', name: '보스 정산', icon: Swords },
   { path: '/income', name: '수입·목표', icon: ChartNoAxesCombined },
   { path: '/hexa', name: '헥사', icon: Hexagon },

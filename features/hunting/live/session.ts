@@ -67,21 +67,6 @@ function isBooster(value: unknown) {
 }
 export const WATCHER_MAX = 8;
 
-const digits = z.string().regex(/^\d{1,16}$/);
-/** 공유 화면 스냅샷에서 읽은 사냥 전(b)·후(a) 메소(m)·솔 에르다 조각(f) */
-export const readingsSchema = z.object({
-  bm: digits.optional(),
-  bf: digits.optional(),
-  am: digits.optional(),
-  af: digits.optional(),
-});
-export type Readings = z.infer<typeof readingsSchema>;
-
-/** 조각 개수를 못 읽었을 때 남겨 두는 조각 칸 확대 사진(사냥 전 b·후 a). 이 브라우저에만 저장한다. */
-const cropSchema = z.string().startsWith('data:image/png;base64,').max(300000);
-export const cropsSchema = z.object({ b: cropSchema.optional(), a: cropSchema.optional() });
-export type Crops = z.infer<typeof cropsSchema>;
-
 export const liveStateSchema = z.object({
   session: sessionSchema.nullable(),
   sound: z.boolean(),
@@ -91,8 +76,6 @@ export const liveStateSchema = z.object({
     (value) => (Array.isArray(value) ? value.filter((w) => !isBooster(w)) : value),
     z.array(watcherSchema).max(WATCHER_MAX).default([]),
   ),
-  readings: readingsSchema.default({}),
-  crops: cropsSchema.default({}),
   /** 동꼽 방지(경험치 바가 9초 넘게 그대로면 알림) */
   idle: z.boolean().default(true),
   /** 등록 없이 찾는 버프(재물 획득의 비약)·야누스·룬 쿨타임 알림 */
@@ -109,8 +92,6 @@ export const initialLiveState: LiveState = {
   sound: true,
   volume: 0.6,
   watchers: [],
-  readings: {},
-  crops: {},
   idle: true,
   autoBuff: true,
   autoJanus: true,
@@ -165,10 +146,4 @@ export function readLiveState(raw: string | null): LiveState {
   }
 }
 
-/** 재획을 끝내면 기록 입력칸에 채우는 값. 기록 자체는 사용자가 확인한 뒤 저장한다. */
-export const prefillSchema = readingsSchema.extend({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  minutes: z.number().int().min(1).max(1440),
-});
-export type HuntPrefill = z.infer<typeof prefillSchema>;
 export const LIVE_KEY = 'maple-hunt-live-v1';

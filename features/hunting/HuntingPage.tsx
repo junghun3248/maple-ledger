@@ -1,6 +1,6 @@
 'use client';
 import { PageHeading } from '@/components/ledger/PageHeading';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import './hunting.css';
 import '@/components/ledger/ledger.css';
@@ -10,13 +10,10 @@ import type { LedgerRecord } from '@/contracts/ledger/request';
 import { BookDialog } from '@/components/ledger/BookDialog';
 import { downloadJson } from '@/lib/ledger/backup';
 import { errorMessage } from '@/lib/ledger/api';
-import { readDevMode } from '@/lib/dev-mode';
 import { useHuntingBook } from './useHuntingBook';
 import { Calendar } from './Calendar';
 import { dateKey, total, signed } from './model';
-import { LivePanel } from './live/LivePanel';
 import { ScreenshotReader } from './ScreenshotReader';
-import type { HuntPrefill } from './live/session';
 type Values = Record<'bm' | 'am' | 'bf' | 'af', string>;
 const empty: Values = { bm: '', am: '', bf: '', af: '' };
 export function HuntingPage() {
@@ -29,32 +26,12 @@ export function HuntingPage() {
     [memo, setMemo] = useState(''),
     [confirmed, setConfirmed] = useState(false),
     [showBook, setShowBook] = useState(false),
-    // 개발자 모드(건의·제보 운영자 로그인)일 때만 스크린샷 입력을 보여 준다.
-    [developer, setDeveloper] = useState(false),
+    // 스크린샷에서 숫자를 읽는 동안에는 입력칸과 저장을 잠근다.
     [reading, setReading] = useState(false),
     [readerKey, setReaderKey] = useState(0);
-  useEffect(() => {
-    const timer = setTimeout(() => setDeveloper(readDevMode()), 0);
-    return () => clearTimeout(timer);
-  }, []);
   const [editing, setEditing] = useState<{ id: string; revision: number } | null>(null);
   const form = useRef<HTMLFormElement>(null),
     file = useRef<HTMLInputElement>(null);
-  /** 재획을 끝내면 날짜·시간과 읽어 둔 메소·조각을 입력칸에 채운다. 저장은 사용자가 확인한 뒤 한다. */
-  function fill(prefill: HuntPrefill) {
-    reset();
-    select(prefill.date);
-    setMonth(prefill.date.slice(0, 7));
-    setMinutes(String(prefill.minutes));
-    const shown = (v?: string) => (v ? BigInt(v).toLocaleString('ko-KR') : '');
-    setValues({
-      bm: shown(prefill.bm),
-      am: shown(prefill.am),
-      bf: shown(prefill.bf),
-      af: shown(prefill.af),
-    });
-    form.current?.scrollIntoView({ behavior: 'smooth' });
-  }
   const rows = book.records.filter((r) => r.date.startsWith(month));
   function reset() {
     setEditing(null);
@@ -137,7 +114,6 @@ export function HuntingPage() {
             </button>
           </div>
         )}
-        <LivePanel onFinish={fill} />
         <section className="stats">
           <article>
             <span>선택한 달 · 메소 순증감</span>
@@ -226,16 +202,14 @@ export function HuntingPage() {
                   />
                 </label>
               </div>
-              {developer && (
-                <ScreenshotReader
-                  key={readerKey}
-                  onRead={(next) => {
-                    setValues((v) => ({ ...v, ...next }));
-                    setConfirmed(false);
-                  }}
-                  onBusy={setReading}
-                />
-              )}
+              <ScreenshotReader
+                key={readerKey}
+                onRead={(next) => {
+                  setValues((v) => ({ ...v, ...next }));
+                  setConfirmed(false);
+                }}
+                onBusy={setReading}
+              />
               {(['m', 'f'] as const).map((k) => (
                 <section className="value-section" key={k}>
                   <div className="value-title">

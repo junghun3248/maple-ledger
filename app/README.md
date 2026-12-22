@@ -1,8 +1,8 @@
 # 라우팅
 
 - `page.tsx`: 홈 대시보드 (이번 주·이번 달 수익, 최근 7일, 다음 목표, 최근 활동)
-- `hunting/page.tsx`: 재획 타이머와 사냥 기록 (맨 위 재획 세션·화면 공유 알림, 끝내면 같은 화면의 기록 입력칸을 채움)
-- `hunting/live/page.tsx`: 예전 재획 타이머 주소. `/hunting`으로 보낸다.
+- `hunting/page.tsx`: 사냥 기록 (사냥 전·후 스크린샷으로 메소·조각 입력, 캘린더)
+- `hunting/live/page.tsx`: 재획 타이머 (PC 전용, 세션 시간과 버프·야누스·룬·동꼽 알림만)
 - `boss/page.tsx`: 보스 정산
 - `income/page.tsx`: 수입 그래프와 목표
 - `hexa/page.tsx`: 헥사 계산기

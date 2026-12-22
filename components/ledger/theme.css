@@ -202,7 +202,8 @@ dialog > .heading h2 {
 .income-page,
 .starforce-page,
 .hexa-page,
-.feedback-page {
+.feedback-page,
+.live-timer-page {
   box-sizing: border-box;
   width: 100%;
   max-width: 1320px;
@@ -211,8 +212,9 @@ dialog > .heading h2 {
   color: var(--text);
   font-family: var(--font-body);
 }
-.feedback-page {
-  max-width: 860px;
+.feedback-page,
+.live-timer-page {
+  max-width: 960px;
 }
 @media (max-width: 720px) {
   .boss-dashboard main,

@@ -2,11 +2,9 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/lib/ledger/api';
-import { money } from '@/lib/ledger/format';
-import { engine, manualFields, savedRegions } from '../ocr';
 import { startTicker, voiceLines, type VoiceKind } from './notify';
-import { clock, type Crops, type Readings, type WatchKind, type Watcher } from './session';
-import { canvasImage, context, cropCanvas, iconPixels, pixelsOf, slotCrop } from './capture/frames';
+import { clock, type WatchKind, type Watcher } from './session';
+import { context, cropCanvas, iconPixels, pixelsOf } from './capture/frames';
 import { captureSupported, type ScreenCapture } from './capture/useScreenCapture';
 import { readSeconds } from './capture/timeReader';
 import {
@@ -108,10 +106,6 @@ export function ScreenWatch({
   capture,
   watchers,
   onWatchers,
-  readings,
-  onReading,
-  crops,
-  onCrop,
   idle,
   onIdle,
   auto,
@@ -122,10 +116,6 @@ export function ScreenWatch({
   capture: ScreenCapture;
   watchers: Watcher[];
   onWatchers: (next: Watcher[]) => void;
-  readings: Readings;
-  onReading: (next: Readings) => void;
-  crops: Crops;
-  onCrop: (side: 'b' | 'a', crop: string | undefined) => void;
   /** 동꼽 방지 켜짐 */
   idle: boolean;
   onIdle: (on: boolean) => void;
@@ -147,7 +137,6 @@ export function ScreenWatch({
   } | null>(null);
   const huntingRef = useRef(hunting);
   const [cost, setCost] = useState<number | null>(null);
-  const [reading, setReading] = useState('');
   const [problem, setProblem] = useState('');
   // 서버 렌더와 첫 화면이 같도록 지원 여부는 화면이 뜬 뒤에 확인한다.
   const [supported, setSupported] = useState(true);
@@ -396,45 +385,6 @@ export function ScreenWatch({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function snapshot(side: 'b' | 'a') {
-    setProblem('');
-    const frame = await grab();
-    if (!frame) return;
-    const { image, release } = await canvasImage(frame);
-    try {
-      setReading('화면에서 메소·조각 칸을 찾는 중…');
-      const ocr = await engine();
-      const fields = await ocr.detect(image);
-      const result = await ocr.read(image, fields, setReading);
-      const clean = (v: string | null) => {
-        const n = v?.replace(/\D/g, '') ?? '';
-        return /^\d{1,16}$/.test(n) ? n : undefined;
-      };
-      const meso = clean(result.meso);
-      const fragment = result.fragmentIssue ? undefined : clean(result.fragment);
-      onReading(side === 'b' ? { bm: meso, bf: fragment } : { am: meso, af: fragment });
-      // 조각 개수를 못 읽으면 조각 칸 사진을 남겨 사용자가 보고 입력하게 한다.
-      const slot = fragment
-        ? null
-        : (fields.fragment ?? manualFields(image, savedRegions()).fragment);
-      onCrop(side, slot ? slotCrop(image, slot) : undefined);
-      setReading(
-        meso && fragment
-          ? '읽었어요. 기록 화면에서 숫자를 한 번 더 확인해 주세요.'
-          : !fragment && slot
-            ? '조각 개수를 못 읽어서 조각 칸 사진을 남겨 뒀어요. 사진을 보고 개수를 입력해 주세요.'
-            : '일부 칸을 읽지 못했어요. 인벤토리의 메소와 기타 탭 첫 칸이 보이는지 확인해 주세요.',
-      );
-    } catch (e) {
-      setReading(errorMessage(e));
-      if (window.MapleOCR) await window.MapleOCR.resetWorkers();
-    } finally {
-      release();
-    }
-  }
-
-  const shown = (v?: string) => (v ? money(v) : '—');
-
   function stateText(w: Watcher, s?: Status) {
     if (legacy(w)) return '쓰지 않음';
     if (!w.enabled || !active) return '꺼짐';
@@ -574,8 +524,8 @@ export function ScreenWatch({
       <section className="live-card live-area-share" aria-labelledby="live-screen">
         <h2 id="live-screen">화면 공유</h2>
         <p className="live-note">
-          버프 아이콘·경험치 바·인벤토리를 이 브라우저 안에서만 찾아봐요. 화면은 저장하거나 서버로
-          보내지 않고, 입력이나 게임 조작은 하지 않아요.
+          버프 아이콘과 경험치 바를 이 브라우저 안에서만 찾아봐요. 화면은 저장하거나 서버로 보내지
+          않고, 입력이나 게임 조작은 하지 않아요.
         </p>
         {!supported ? (
           <p className="live-note live-problem">
@@ -609,67 +559,6 @@ export function ScreenWatch({
               지금 화면 저장
             </button>
             을 눌러 받은 사진을 보내 주세요. 이 PC에만 저장돼요.
-          </p>
-        )}
-
-        <h3>메소·조각 스냅샷</h3>
-        <p className="live-note">
-          인벤토리를 열어 메소와 기타 탭 첫 칸(솔 에르다 조각)이 보이게 한 뒤 눌러요.
-        </p>
-        <div className="live-actions live-left">
-          <button type="button" disabled={!active} onClick={() => void snapshot('b')}>
-            사냥 전 읽기
-          </button>
-          <button type="button" disabled={!active} onClick={() => void snapshot('a')}>
-            사냥 후 읽기
-          </button>
-        </div>
-        <dl className="live-readings">
-          {(['b', 'a'] as const).map((side) => {
-            const meso = side === 'b' ? readings.bm : readings.am;
-            const fragment = side === 'b' ? readings.bf : readings.af;
-            const crop = crops[side];
-            const name = side === 'b' ? '사냥 전' : '사냥 후';
-            return (
-              <div key={side}>
-                <dt>{name}</dt>
-                <dd>
-                  {shown(meso)} 메소 · {shown(fragment)} 개
-                  {crop && (
-                    <span className="live-crop">
-                      <Image
-                        unoptimized
-                        loading="eager"
-                        src={crop}
-                        width={240}
-                        height={160}
-                        alt={`${name} 솔 에르다 조각 칸`}
-                      />
-                      <label>
-                        조각 개수
-                        <input
-                          inputMode="numeric"
-                          maxLength={9}
-                          value={fragment ?? ''}
-                          placeholder="사진 보고 입력"
-                          onChange={(e) => {
-                            const n = e.target.value.replace(/\D/g, '');
-                            onReading(
-                              side === 'b' ? { bf: n || undefined } : { af: n || undefined },
-                            );
-                          }}
-                        />
-                      </label>
-                    </span>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-        {reading && (
-          <p className="live-note" role="status">
-            {reading}
           </p>
         )}
       </section>

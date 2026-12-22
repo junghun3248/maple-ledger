@@ -5,7 +5,6 @@ import {
   elapsedMs,
   initialLiveState,
   pauseSession,
-  prefillSchema,
   readLiveState,
   resumeSession,
   sessionMinutes,
@@ -37,7 +36,7 @@ test('saved state from older versions still loads', () => {
   const v1 = { session: null, timers: [{ id: 't' }], sound: true, volume: 0.5 };
   const state = readLiveState(JSON.stringify(v1));
   assert.deepEqual(state.watchers, []);
-  assert.deepEqual(state.readings, {});
+  assert.equal('readings' in state, false);
   assert.equal(state.volume, 0.5);
   assert.equal('timers' in state, false);
   assert.deepEqual(readLiveState('{bad'), initialLiveState);
@@ -49,19 +48,6 @@ test('silent mode is off by default and older saved settings load with it off', 
   delete older.silent;
   assert.equal(readLiveState(JSON.stringify(older)).silent, false);
   assert.equal(readLiveState(JSON.stringify({ ...initialLiveState, silent: true })).silent, true);
-});
-
-test('prefill carries minutes and digit-only readings', () => {
-  assert.equal(prefillSchema.safeParse({ date: '2026-11-21', minutes: 0 }).success, false);
-  assert.deepEqual(prefillSchema.parse({ date: '2026-11-21', minutes: 62, bm: '12345' }), {
-    date: '2026-11-21',
-    minutes: 62,
-    bm: '12345',
-  });
-  assert.equal(
-    prefillSchema.safeParse({ date: '2026-11-21', minutes: 60, bm: '1,234' }).success,
-    false,
-  );
 });
 
 test('clock formats minutes and hours', () => {
@@ -95,20 +81,15 @@ test('watchers saved before kinds existed get a kind', () => {
   );
 });
 
-test('fragment slot photos are kept only as small PNG data', () => {
+test('saved meso readings and slot photos from the old timer are dropped', () => {
+  // 재획 타이머의 메소·조각 스냅샷은 없앴다. 예전 저장값은 그 칸만 버리고 나머지는 읽는다.
   const crop = 'data:image/png;base64,iVBORw0KGgo=';
-  const state = readLiveState(JSON.stringify({ ...initialLiveState, crops: { b: crop } }));
-  assert.deepEqual(state.crops, { b: crop });
-  assert.deepEqual(
-    readLiveState(JSON.stringify({ session: null, sound: true, volume: 1 })).crops,
-    {},
+  const state = readLiveState(
+    JSON.stringify({ ...initialLiveState, volume: 0.3, readings: { bm: '1' }, crops: { b: crop } }),
   );
-  assert.deepEqual(
-    readLiveState(
-      JSON.stringify({ ...initialLiveState, crops: { b: 'https://example.com/x.png' } }),
-    ),
-    initialLiveState,
-  );
+  assert.equal(state.volume, 0.3);
+  assert.equal('readings' in state, false);
+  assert.equal('crops' in state, false);
 });
 
 test('the booster alert is gone, so old booster registrations are dropped', () => {

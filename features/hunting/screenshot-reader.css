@@ -1,4 +1,4 @@
-/* 개발자 전용 스크린샷 입력. 다른 입력칸과 섞이지 않게 .screenshot-reader 안에서만 꾸민다. */
+/* 사냥 기록의 스크린샷 입력. 다른 입력칸과 섞이지 않게 .screenshot-reader 안에서만 꾸민다. */
 .screenshot-reader {
   margin: 4px 0 18px;
   padding: 14px;
@@ -9,6 +9,39 @@
 .screenshot-reader > h3 {
   margin: 0 0 10px;
   font-size: 13px;
+}
+.screenshot-reader .capture-example {
+  margin-bottom: 12px;
+}
+.screenshot-reader .capture-example-image {
+  position: relative;
+  max-width: 560px;
+}
+.screenshot-reader .capture-example-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+/* 예시 사진 위 표시(사진 크기에 맞춘 비율 위치) */
+.screenshot-reader .capture-example-slot {
+  position: absolute;
+  left: 3.1%;
+  top: 17.9%;
+  width: 5.5%;
+  height: 8.5%;
+  border: 3px solid #b6ef36;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px #24441b;
+}
+.screenshot-reader .capture-example-meso {
+  position: absolute;
+  left: 2%;
+  top: 87.8%;
+  width: 22.5%;
+  height: 4.7%;
+  border: 2px solid #ffd56b;
+  border-radius: 8px;
 }
 .screenshot-reader .uploads {
   display: grid;

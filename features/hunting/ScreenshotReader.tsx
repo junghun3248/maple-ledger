@@ -14,7 +14,7 @@ import {
 import { errorMessage } from '@/lib/ledger/api';
 type Side = 'b' | 'a';
 /**
- * 개발자 전용 스크린샷 입력. 사냥 전·후 스크린샷에서 메소와 솔 에르다 조각을 읽어 입력칸을 채운다.
+ * 스크린샷 입력. 사냥 전·후 스크린샷에서 메소와 솔 에르다 조각을 읽어 입력칸을 채운다.
  * 사진은 브라우저 안에서만 읽고 저장하거나 서버로 보내지 않는다.
  */
 type Picture = { image: HTMLImageElement; fields?: Fields };
@@ -124,8 +124,27 @@ export function ScreenshotReader({
     }
   }
   return (
-    <section className="screenshot-reader" aria-label="스크린샷으로 입력(개발자)">
-      <h3>스크린샷으로 입력 · 개발자</h3>
+    <section className="screenshot-reader" aria-label="스크린샷으로 입력">
+      <h3>스크린샷으로 입력</h3>
+      <details className="capture-example">
+        <summary>어떤 화면을 찍나요?</summary>
+        <p>
+          인벤토리를 열고 <b>솔 에르다 조각을 기타 탭 첫 칸</b>에 둔 뒤, 메소 잔액이 보이게 해서
+          사냥 전·후에 한 장씩 찍어 주세요.
+        </p>
+        <div className="capture-example-image">
+          <Image
+            src="/hunting-example.webp"
+            alt="기타 탭 첫 칸의 솔 에르다 조각과 하단 메소 잔액이 보이는 인벤토리 예시"
+            width={799}
+            height={545}
+            unoptimized
+          />
+          <span className="capture-example-slot" aria-hidden="true" />
+          <span className="capture-example-meso" aria-hidden="true" />
+        </div>
+        <p>초록 칸: 기타 탭 첫 칸(솔 에르다 조각) · 노란 칸: 메소 잔액</p>
+      </details>
       <div className="uploads">
         {(['b', 'a'] as const).map((k) => (
           <label

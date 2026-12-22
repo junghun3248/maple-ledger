@@ -1,5 +1,4 @@
 'use client';
-import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Dialog } from '@/components/ledger/Dialog';
 
@@ -63,25 +62,10 @@ export function LiveGuide() {
               찾아, 9초 동안 오르지 않으면 &quot;캐릭터 움직이세요&quot;라고 알려 줘요(몬스터가 다시
               나오기를 기다리는 7~8초는 울리지 않아요).
             </li>
-            <li>
-              메소·조각은 인벤토리를 열고 <b>솔 에르다 조각을 기타 탭 첫 칸</b>에 둔 뒤, 메소 잔액이
-              보이게 해서 사냥 전·후 읽기를 누르세요.
-            </li>
           </ol>
-          <div className="live-guide-example">
-            <Image
-              src="/hunting-example.webp"
-              alt="기타 탭 첫 칸의 솔 에르다 조각과 하단 메소 잔액이 보이는 인벤토리 예시"
-              width={799}
-              height={545}
-              unoptimized
-            />
-            <span className="live-guide-slot" aria-hidden="true" />
-            <span className="live-guide-meso" aria-hidden="true" />
-          </div>
           <p className="live-note">
-            초록 칸: 기타 탭 첫 칸(솔 에르다 조각) · 노란 칸: 메소 잔액. 화면은 이 브라우저 안에서만
-            보고 서버로 보내지 않아요.
+            화면은 이 브라우저 안에서만 보고 서버로 보내지 않아요. 메소·조각 기록은 사냥 기록
+            화면에서 스크린샷으로 해요.
           </p>
           {error && <p role="alert">{error}</p>}
           <div className="live-actions">

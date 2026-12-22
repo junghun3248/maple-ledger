@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { dateKey } from '@/lib/ledger/format';
 import {
   clock,
   elapsedMs,
@@ -11,7 +10,6 @@ import {
   resumeSession,
   sessionMinutes,
   startSession,
-  type HuntPrefill,
   type LiveState,
 } from './session';
 import {
@@ -29,10 +27,10 @@ import { LiveGuide } from './LiveGuide';
 import './live.css';
 
 /**
- * 사냥 기록 화면 맨 위의 재획 타이머. 세션 시간, 화면 공유 감지(버프·야누스·룬·동꼽),
- * 메소·조각 스냅샷을 다루고, 끝내면 같은 화면의 기록 입력칸을 채우도록 onFinish로 넘긴다.
+ * 재획 타이머 페이지(/hunting/live). 세션 시간과 화면 공유 감지(버프·야누스·룬·동꼽) 알림만 다룬다.
+ * 메소·조각 기록은 사냥 기록 화면의 스크린샷 입력으로 한다.
  */
-export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => void }) {
+export function LivePanel() {
   const capture = useScreenCapture();
   const [state, setState] = useState<LiveState>(initialLiveState);
   const [loaded, setLoaded] = useState(false);
@@ -100,22 +98,16 @@ export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => vo
     unlockSound();
     const started = Date.now();
     setNow(started);
-    update({ session: startSession(started), readings: {}, crops: {} });
+    update({ session: startSession(started) });
     // 화면 공유 창은 사용자의 클릭 안에서만 열 수 있어 같은 클릭에서 바로 연다.
     if (!capture.active) void capture.start();
   }
 
   function finish() {
     if (!session) return;
-    const prefill: HuntPrefill = {
-      date: dateKey(new Date(session.startedAt)),
-      minutes: sessionMinutes(session, Date.now()),
-      ...state.readings,
-    };
-    if (!confirm(`재획을 끝내고 아래 기록 입력칸에 ${prefill.minutes}분으로 채울까요?`)) return;
-    update({ session: null, readings: {}, crops: {} });
+    if (!confirm(`${sessionMinutes(session, Date.now())}분 사냥한 재획을 끝낼까요?`)) return;
+    update({ session: null });
     capture.stop();
-    onFinish(prefill);
   }
 
   return (
@@ -174,28 +166,15 @@ export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => vo
             </button>
           )}
           {session && (
-            <>
-              <button type="button" className="live-primary" onClick={finish}>
-                끝내고 기록하기
-              </button>
-              <button
-                type="button"
-                className="live-quiet"
-                onClick={() => {
-                  if (!confirm('기록하지 않고 세션을 지울까요?')) return;
-                  update({ session: null, readings: {}, crops: {} });
-                  capture.stop();
-                }}
-              >
-                취소
-              </button>
-            </>
+            <button type="button" className="live-primary" onClick={finish}>
+              재획 끝내기
+            </button>
           )}
           <LiveGuide />
         </div>
         <p className="live-note">
-          재획 시작을 누르면 화면 공유 창이 열려요. 메이플스토리 창을 골라 주세요. 끝내면 아래 기록
-          입력칸에 날짜·시간과 읽어 둔 메소·조각이 채워져요.
+          재획 시작을 누르면 화면 공유 창이 열려요. 메이플스토리 창을 골라 주세요. 메소·조각 기록은
+          사냥 기록 화면에서 스크린샷으로 해요.
         </p>
       </section>
 
@@ -203,9 +182,6 @@ export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => vo
         capture={capture}
         watchers={state.watchers}
         onWatchers={(watchers) => update({ watchers })}
-        readings={state.readings}
-        onReading={(next) => setState((s) => ({ ...s, readings: { ...s.readings, ...next } }))}
-        crops={state.crops}
         idle={state.idle}
         onIdle={(idle) => update({ idle })}
         auto={auto}
@@ -219,7 +195,6 @@ export function LivePanel({ onFinish }: { onFinish: (prefill: HuntPrefill) => vo
           )
         }
         hunting={!!running}
-        onCrop={(side, crop) => setState((s) => ({ ...s, crops: { ...s.crops, [side]: crop } }))}
         onAlert={ring}
       />
 

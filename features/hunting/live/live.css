@@ -1,18 +1,11 @@
+/* 폭과 여백은 페이지(.live-timer-page)가 정한다. */
 .live-page {
   box-sizing: border-box;
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 32px 24px 64px;
   color: var(--text);
   font-family: var(--font-body);
 }
 .live-page * {
   box-sizing: border-box;
-}
-@media (max-width: 640px) {
-  .live-page {
-    padding: 20px 16px 48px;
-  }
 }
 .live-page button {
   padding: 9px 14px;
@@ -176,24 +169,6 @@
   border-radius: 10px;
   background: #000;
 }
-.live-readings {
-  display: grid;
-  gap: 4px;
-  margin: 10px 0 0;
-  font-size: 14px;
-}
-.live-readings div {
-  display: flex;
-  gap: 12px;
-}
-.live-readings dt {
-  min-width: 56px;
-  color: var(--muted);
-}
-.live-readings dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
 .live-page select {
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
@@ -207,30 +182,9 @@
   align-items: center;
   gap: 6px;
 }
-.live-crop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 10px;
-  margin-top: 8px;
-}
-.live-crop img {
-  width: auto;
-  height: auto;
-  max-height: 160px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  image-rendering: pixelated;
-}
-.live-crop label {
-  max-width: 160px;
-}
-.live-readings dd {
-  flex: 1;
-}
 
-/* 사냥 기록 화면 맨 위: 왼쪽 세션·화면 공유·음성, 오른쪽 알림 */
-.hunting-page .live-page {
+/* 재획 타이머 페이지: 왼쪽 세션·화면 공유·음성, 오른쪽 알림 */
+.live-timer-page .live-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   grid-template-rows: auto auto auto auto 1fr;
@@ -246,7 +200,7 @@
   margin: 0 0 27px;
   padding: 0;
 }
-.hunting-page .live-alert {
+.live-timer-page .live-alert {
   grid-area: alert;
   margin-bottom: 0;
 }
@@ -262,28 +216,28 @@
 .live-area-sound {
   grid-area: sound;
 }
-/* 사냥 기록 화면의 공통 입력·제목 스타일이 타이머 칸을 덮지 않도록 한다. */
-.hunting-page .live-page label {
+/* 타이머 칸의 입력·제목 모양 */
+.live-timer-page .live-page label {
   display: grid;
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
 }
-.hunting-page .live-page .live-check,
-.hunting-page .live-page .live-inline {
+.live-timer-page .live-page .live-check,
+.live-timer-page .live-page .live-inline {
   display: flex;
 }
-.hunting-page .live-page input:not([type='checkbox']):not([type='range']):not([type='file']) {
+.live-timer-page .live-page input:not([type='checkbox']):not([type='range']):not([type='file']) {
   margin-top: 0;
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
 }
-.hunting-page .live-page input[type='range'] {
+.live-timer-page .live-page input[type='range'] {
   width: 100%;
   margin: 0;
 }
-.hunting-page .live-page h2 {
+.live-timer-page .live-page h2 {
   margin: 0 0 12px;
   font-size: 16px;
   letter-spacing: normal;
@@ -295,7 +249,7 @@
 .live-credit a {
   color: inherit;
 }
-.hunting-page dialog.live-guide {
+dialog.live-guide {
   text-align: left;
   width: min(760px, 94vw);
   max-height: 90dvh;
@@ -314,34 +268,6 @@
   padding-left: 20px;
   font-size: 14px;
   line-height: 1.7;
-}
-.live-guide-example {
-  position: relative;
-}
-.live-guide-example img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
-}
-.live-guide-slot {
-  position: absolute;
-  left: 3.1%;
-  top: 17.9%;
-  width: 5.5%;
-  height: 8.5%;
-  border: 3px solid #b6ef36;
-  border-radius: 5px;
-  box-shadow: 0 0 0 2px #24441b;
-}
-.live-guide-meso {
-  position: absolute;
-  left: 2%;
-  top: 87.8%;
-  width: 22.5%;
-  height: 4.7%;
-  border: 2px solid #ffd56b;
-  border-radius: 8px;
 }
 .live-guide .live-actions {
   justify-content: flex-end;

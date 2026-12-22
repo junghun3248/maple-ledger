@@ -35,39 +35,3 @@ export async function iconPixels(dataUrl: string): Promise<Pixels> {
   bitmap.close();
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
-
-/** 기존 사진 인식 엔진은 HTMLImageElement를 받으므로 프레임을 이미지로 바꾼다. */
-export async function canvasImage(canvas: HTMLCanvasElement) {
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw Error('화면을 이미지로 바꾸지 못했어요.');
-  const url = URL.createObjectURL(blob);
-  const image = new Image();
-  try {
-    // 가려진 탭에서도 끝나도록 decode() 대신 load 이벤트를 기다린다.
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(Error('화면을 이미지로 바꾸지 못했어요.'));
-      image.src = url;
-    });
-  } catch (e) {
-    URL.revokeObjectURL(url);
-    throw e;
-  }
-  return { image, release: () => URL.revokeObjectURL(url) };
-}
-
-/** 조각 칸 둘레를 넉넉히(칸 크기의 60%) 잘라 3배로 키운 PNG. 사용자가 보고 직접 입력한다. */
-export function slotCrop(image: HTMLImageElement, box: Area) {
-  const pad = Math.max(box.w, box.h) * 0.6;
-  const x = Math.max(0, Math.floor(box.x - pad));
-  const y = Math.max(0, Math.floor(box.y - pad));
-  const w = Math.min(image.width - x, Math.ceil(box.w + pad * 2));
-  const h = Math.min(image.height - y, Math.ceil(box.h + pad * 2));
-  const canvas = document.createElement('canvas');
-  canvas.width = w * 3;
-  canvas.height = h * 3;
-  const ctx = context(canvas);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(image, x, y, w, h, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/png');
-}
