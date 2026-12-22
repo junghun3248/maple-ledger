@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Dialog } from '@/components/ledger/Dialog';
 import { ledgerRequest, errorMessage } from '@/lib/ledger/api';
 import { money, dateKey } from './model';
-import { loadWorldCharacters } from './world-characters';
+import { loadWorldCharacters, savedWorlds, WORLD_STORAGE } from './world-characters';
 import type { BossDefinition, BossState } from '@/contracts/boss/state';
 import { bossStateSchema } from '@/contracts/boss/schema';
 import { schedulerSelection } from './scheduler';
@@ -37,7 +37,8 @@ export function SchedulerDialog({
       }
     }),
     [roster, setRoster] = useState<NexonCharacter[]>([]),
-    [world, setWorld] = useState(''),
+    // 고른 월드들. 챌린저스 서버 기간에는 본 월드와 챌린저스 서버를 같이 고를 수 있다.
+    [chosenWorlds, setChosenWorlds] = useState<string[]>([]),
     [characters, setCharacters] = useState<NexonCharacter[]>([]),
     [selected, setSelected] = useState<string[]>([]),
     [drafts, setDrafts] = useState<SchedulerDraft[]>([]),
@@ -54,7 +55,7 @@ export function SchedulerDialog({
     const token = ++epoch.current;
     setBusy(true);
     setRoster([]);
-    setWorld('');
+    setChosenWorlds([]);
     setDrafts([]);
     setCharacters([]);
     setSelected([]);
@@ -67,8 +68,8 @@ export function SchedulerDialog({
       setRoster(all);
       try {
         localStorage.setItem(storage, key.trim());
-        const savedWorld = localStorage.getItem('maple-boss-nexon-world');
-        if (savedWorld && all.some((c) => c.world === savedWorld)) setWorld(savedWorld);
+        const remembered = savedWorlds(localStorage.getItem(WORLD_STORAGE));
+        setChosenWorlds(remembered.filter((w) => all.some((c) => c.world === w)));
       } catch {}
       setStatus(
         all.length ? '월드를 선택한 뒤 캐릭터를 불러와 주세요.' : '조회 가능한 캐릭터가 없어요.',
@@ -79,8 +80,9 @@ export function SchedulerDialog({
       if (token === epoch.current) setBusy(false);
     }
   }, [key]);
+  const worldLabel = chosenWorlds.join(', ');
   async function loadCharacters() {
-    if (!world || busy) return;
+    if (!chosenWorlds.length || busy) return;
     const token = ++epoch.current;
     setBusy(true);
     setDrafts([]);
@@ -88,16 +90,16 @@ export function SchedulerDialog({
     setSelected([]);
     try {
       try {
-        localStorage.setItem('maple-boss-nexon-world', world);
+        localStorage.setItem(WORLD_STORAGE, JSON.stringify(chosenWorlds));
       } catch {}
-      const { qualified, failed, errors } = await loadWorldCharacters(roster, world, key, {
+      const { qualified, failed, errors } = await loadWorldCharacters(roster, chosenWorlds, key, {
         active: () => token === epoch.current,
-        progress: (done, total) => setStatus(`${world} 전투력 확인 중 · ${done} / ${total}명`),
+        progress: (done, total) => setStatus(`${worldLabel} 전투력 확인 중 · ${done} / ${total}명`),
       });
       if (token !== epoch.current) return;
       setCharacters(qualified.sort((a, b) => (b.combatPower || 0) - (a.combatPower || 0)));
       setStatus(
-        `${world} · 전투력 1,000만 초과 ${qualified.length}명` +
+        `${worldLabel} · 전투력 1,000만 초과 ${qualified.length}명` +
           (failed ? ` · 조회 실패 ${failed}명. ${errors.slice(0, 2).join(' ')}` : ''),
       );
     } catch (e) {
@@ -216,7 +218,7 @@ export function SchedulerDialog({
                   epoch.current++;
                   setKey(e.target.value);
                   setRoster([]);
-                  setWorld('');
+                  setChosenWorlds([]);
                   setCharacters([]);
                   setStatus('');
                   selection([]);
@@ -236,7 +238,7 @@ export function SchedulerDialog({
               } catch {}
               setKey('');
               setRoster([]);
-              setWorld('');
+              setChosenWorlds([]);
               setStatus('');
               setCharacters([]);
               selection([]);
@@ -246,34 +248,46 @@ export function SchedulerDialog({
           </button>
           {roster.length > 0 && (
             <section className="scheduler-world-selection" aria-label="조회할 월드 선택">
-              <label>
-                월드 선택
-                <select
-                  value={world}
-                  disabled={busy}
-                  onChange={(e) => {
-                    epoch.current++;
-                    setWorld(e.target.value);
-                    setCharacters([]);
-                    selection([]);
-                    setStatus('선택한 월드의 캐릭터만 전투력을 조회합니다.');
-                  }}
-                >
-                  <option value="">월드를 선택해 주세요</option>
-                  {worlds.map(([name, count]) => (
-                    <option key={name} value={name}>
-                      {name} ({count}명)
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <p>
+                <b>월드 선택</b> · 여러 개 고를 수 있어요(챌린저스 서버와 본 월드를 같이 고르기 등)
+              </p>
+              <div className="nexon-character-cards">
+                {worlds.map(([name, count]) => {
+                  const on = chosenWorlds.includes(name);
+                  return (
+                    <button
+                      key={name}
+                      className="nexon-choice"
+                      disabled={busy}
+                      aria-pressed={on}
+                      onClick={() => {
+                        epoch.current++;
+                        setChosenWorlds(
+                          on ? chosenWorlds.filter((w) => w !== name) : [...chosenWorlds, name],
+                        );
+                        setCharacters([]);
+                        selection([]);
+                        setStatus('선택한 월드의 캐릭터만 전투력을 조회합니다.');
+                      }}
+                    >
+                      <strong>
+                        {on ? '✓ ' : ''}
+                        {name}
+                      </strong>
+                      <small>{count}명</small>
+                    </button>
+                  );
+                })}
+              </div>
               <p className="muted">선택한 월드만 상세 조회 · 전투력 1,000만 초과 캐릭터 표시</p>
               <button
                 className="primary"
-                disabled={busy || !world}
+                disabled={busy || !chosenWorlds.length}
                 onClick={() => void loadCharacters()}
               >
-                {world ? `${world} 캐릭터 불러오기` : '월드 선택 후 캐릭터 불러오기'}
+                {chosenWorlds.length
+                  ? `${chosenWorlds.length > 1 ? chosenWorlds.length + '개 월드' : chosenWorlds[0]} 캐릭터 불러오기`
+                  : '월드 선택 후 캐릭터 불러오기'}
               </button>
             </section>
           )}

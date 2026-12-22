@@ -1,5 +1,7 @@
 # 개발일지
 
+- [2026-12-22: 보스 API 가져오기 여러 월드 한 번에 고르기](2026-12-22-scheduler-multi-world.md)
+
 - [2026-12-11: 개발자만 보는 스크린샷 입력](2026-12-11-dev-screenshot-input.md)
 
 - [2026-12-06: 파일 정리 기준 문서](2026-12-06-file-organization-guide.md)

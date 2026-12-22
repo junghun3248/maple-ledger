@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadWorldCharacters } from '../features/boss/world-characters';
+import { loadWorldCharacters, savedWorlds } from '../features/boss/world-characters';
 const character = (ocid: string, world: string) => ({
   ocid,
   world,
@@ -91,4 +91,32 @@ test('duplicate roster OCIDs are queried and returned only once', async () => {
   assert.equal(calls, 1);
   assert.equal(result.qualified.length, 1);
   assert.equal(result.failed, 0);
+});
+
+test('several worlds can be loaded together (challenger server period)', async () => {
+  const roster = [
+    character('a', '엘리시움'),
+    character('b', '챌린저스'),
+    character('c', '스카니아'),
+  ];
+  const asked: string[] = [];
+  const result = await loadWorldCharacters(
+    roster,
+    ['엘리시움', '챌린저스'],
+    'test-key',
+    { active: () => true, progress: () => {} },
+    async (_action, data) => {
+      const ocids = (data as { ocids: string[] }).ocids;
+      asked.push(...ocids);
+      return { results: ocids.map((ocid) => ({ ocid, combatPower: 20000000 })) };
+    },
+  );
+  assert.deepEqual(asked.sort(), ['a', 'b']);
+  assert.deepEqual(result.qualified.map((c) => c.ocid).sort(), ['a', 'b']);
+});
+
+test('remembered worlds read both the old single name and the new list', () => {
+  assert.deepEqual(savedWorlds(null), []);
+  assert.deepEqual(savedWorlds('엘리시움'), ['엘리시움']);
+  assert.deepEqual(savedWorlds(JSON.stringify(['엘리시움', '챌린저스'])), ['엘리시움', '챌린저스']);
 });
