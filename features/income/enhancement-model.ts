@@ -14,11 +14,11 @@ export type EnhancementSettings = {
 export const MVP_DISCOUNTS = [0, 0.03, 0.05, 0.1];
 
 const starDivisors: Record<number, number> = {
-  10: 40000,
-  11: 22000,
-  12: 15000,
-  13: 11000,
-  14: 7500,
+  10: 57100,
+  11: 31400,
+  12: 21400,
+  13: 15700,
+  14: 10700,
   17: 15000,
   18: 7000,
   19: 4500,
