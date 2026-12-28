@@ -48,7 +48,7 @@ export const LEVELS = [
 ];
 
 /** 등급 상승 [확률, 보장 횟수]: 레어→에픽, 에픽→유니크, 유니크→레전드리 */
-const GRADE_UP: Record<Mode, [number, number][]> = {
+export const GRADE_UP: Record<Mode, [number, number][]> = {
   potential: [
     [0.15, 10],
     [0.035, 42],
@@ -146,7 +146,7 @@ function group(pool: Pool, weight: number, keys: StatKey[], into: Map<string, Ou
   }
 }
 
-type Spec = { mode: Mode; part: string; level: number };
+export type Spec = { mode: Mode; part: string; level: number };
 /** 세 줄의 조합마다 확률과 값의 합을 돌려준다. */
 function walk(
   { mode, part, level }: Spec,
@@ -206,13 +206,20 @@ export function choices(spec: Spec) {
   });
 }
 
+/** 등급 상승까지 남은 평균 재설정 횟수. stack은 이미 쌓인 보장 횟수, boost는 미라클 타임의 확률 배수 */
+export function remainingTries(mode: Mode, grade: number, stack: number, boost = 1) {
+  const [p, limit] = GRADE_UP[mode][grade - 1];
+  const chance = Math.min(1, p * boost);
+  return (1 - (1 - chance) ** Math.max(1, limit - stack)) / chance;
+}
+
 export type Plan = Spec & { from: number; target: Target };
 export type GradeStep = { from: number; tries: number; cost: number; meso: number };
 
 /** 등급 상승: 보장 횟수째에는 반드시 오른다고 보고 평균 횟수를 구한다. */
 export function gradeSteps({ mode, level, from }: Plan): GradeStep[] {
-  return GRADE_UP[mode].slice(from - 1).map(([p, limit], i) => {
-    const tries = (1 - (1 - p) ** limit) / p;
+  return GRADE_UP[mode].slice(from - 1).map((_, i) => {
+    const tries = remainingTries(mode, from + i, 0);
     const cost = resetCost(mode, level, from + i);
     return { from: from + i, tries, cost, meso: tries * cost };
   });

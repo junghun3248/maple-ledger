@@ -52,9 +52,74 @@ const eventList = z.array(
     .object({
       cost_discount_rate: z.union([z.string(), z.number()]).nullish(),
       starforce_event_range: z.union([z.string(), z.number()]).nullish(),
+      success_rate: z.union([z.string(), z.number()]).nullish(),
+      destroy_decrease_rate: z.union([z.string(), z.number()]).nullish(),
+      recovery_cost_discount_rate: z.union([z.string(), z.number()]).nullish(),
+      plus_value: z.union([z.string(), z.number()]).nullish(),
     })
     .passthrough(),
 );
+
+/** '30', '30%'를 0.3으로. 비었으면 0, 모르는 형식이면 null */
+function rateOf(value: unknown) {
+  const text = String(value ?? '').replace(/[\s%]/g, '');
+  if (!text) return 0;
+  const rate = Number(text) / 100;
+  return rate >= 0 && rate <= 1 ? rate : null;
+}
+
+/**
+ * 평균과 비교하는 데 필요한 스타포스 결과를 채운다.
+ * 결과나 이벤트를 확실히 읽지 못하면 result를 비워 비교에서만 뺀다(비용 계산은 그대로).
+ */
+function readStarResult(
+  r: z.infer<typeof rawRow>,
+  row: EnhancementRow,
+  events: z.infer<typeof eventList>,
+) {
+  const text = String(r.item_upgrade_result ?? '');
+  const after = r.after_starforce_count;
+  if (row.stars === undefined) return;
+  let destroyCut = 0;
+  let restoreCut = 0;
+  let sure = false;
+  for (const event of events) {
+    const success = rateOf(event.success_rate);
+    const cut = rateOf(event.destroy_decrease_rate);
+    const restore = rateOf(event.recovery_cost_discount_rate);
+    const plus = Number(event.plus_value || 0);
+    if (success === 0 && cut === 0 && restore === 0 && !plus) continue;
+    const applies = eventApplies(String(event.starforce_event_range ?? ''), row.stars);
+    if (applies === false) continue;
+    if (applies === null || success === null || cut === null || restore === null || plus) return;
+    if (success === 1) sure = true;
+    else if (success > 0) return;
+    destroyCut = Math.max(destroyCut, cut);
+    restoreCut = Math.max(restoreCut, restore);
+  }
+  if (/파괴/.test(text) && !/방지/.test(text)) row.result = 'destroy';
+  else if (after === row.stars + 1) row.result = 'success';
+  else if (after === row.stars) row.result = 'keep';
+  if (row.result) Object.assign(row, { destroyCut, restoreCut, sure });
+}
+
+const optionList = z.array(z.object({ value: z.string(), grade: z.string() }).passthrough()).max(9);
+/** 평균과 비교하는 데 필요한 재설정 결과(등급 상승, 보장 횟수, 나온 옵션)를 채운다. */
+function readPotentialResult(r: z.infer<typeof rawRow>, row: EnhancementRow, after: unknown) {
+  const options = optionList.safeParse(after);
+  if (!options.success || !row.grade) return;
+  const reached = options.data.map((o) => grades.indexOf(o.grade.replace(/\s/g, '')) + 1);
+  const best = Math.max(0, ...reached);
+  // 재설정으로 등급이 내려가거나 두 단계 오르지 않는다. 다르면 읽지 못한 것으로 본다.
+  if (best !== row.grade && best !== row.grade + 1) return;
+  row.gradeAfter = best;
+  row.options = options.data.map((o) => o.value.slice(0, 80));
+  const stack = r.upgrade_guarantee_count;
+  if (typeof stack === 'number' && Number.isInteger(stack) && stack >= 0 && stack <= 1000)
+    row.stack = stack;
+  row.miracle = flagOf(r.miracle_time_flag) === 'on';
+  if (typeof r.item_equipment_part === 'string') row.part = r.item_equipment_part.slice(0, 40);
+}
 
 function normalizePotential(r: z.infer<typeof rawRow>, row: EnhancementRow) {
   const type = String(r.potential_type ?? '');
@@ -80,6 +145,7 @@ function normalizePotential(r: z.infer<typeof rawRow>, row: EnhancementRow) {
   else if (lines >= 1 && lines <= 3) row.rolls = 1;
   else if (lines === 6 || lines === 9) row.rolls = lines / 3;
   else row.excluded = `재설정 결과 옵션 수 확인 불가 · ${lines}줄`;
+  if (!row.excluded) readPotentialResult(r, row, after.success ? after.data : null);
 }
 
 function normalizeStarforce(r: z.infer<typeof rawRow>, row: EnhancementRow) {
@@ -121,6 +187,7 @@ function normalizeStarforce(r: z.infer<typeof rawRow>, row: EnhancementRow) {
       else if (applies) row.discount = Math.max(row.discount, percent / 100);
     }
   if (reasons.length) row.excluded = reasons.join(' / ').slice(0, 150);
+  else readStarResult(r, row, events.data ?? []);
 }
 
 export function normalizeEnhancement(

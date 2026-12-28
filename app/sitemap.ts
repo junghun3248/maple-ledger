@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/hexa',
     '/starforce',
     '/potential',
+    '/enhance-log',
     '/feedback',
     '/privacy',
   ].map((path) => ({

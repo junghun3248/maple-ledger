@@ -51,8 +51,8 @@ export function Navigation() {
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
-  // 잠재능력 계산은 강화 계산 메뉴 안의 탭이다.
-  const active = pathname === '/potential' ? '/starforce' : pathname;
+  // 잠재능력 계산과 내 강화 결과는 강화 계산 메뉴 안의 탭이다.
+  const active = ['/potential', '/enhance-log'].includes(pathname ?? '') ? '/starforce' : pathname;
   const current = destinations.find((d) => d.path === active);
   return (
     <div className="maple-sitebar" ref={root}>

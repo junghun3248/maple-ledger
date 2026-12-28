@@ -1,6 +1,6 @@
 # 강화 비용 (스타포스·잠재능력 이력)
 
-`/income`의 **강화 비용** 패널에서 넥슨 확률형 이력 API로 강화에 쓴 메소를 계산해 기록에서 뺀다.
+`/income`의 **강화 비용** 패널과 `/enhance-log`(강화 계산 메뉴의 **내 강화 결과** 탭)에서 넥슨 확률형 이력 API로 강화에 쓴 메소를 계산해 기록에서 뺀다.
 처음 설계와 비용 정규화는 Codex(2026-11-11)가 만들었고, Claude가 현재 화면 구조에 맞게 옮겼다.
 
 ## 구성
@@ -9,6 +9,7 @@
 - `server/ledger/enhancement-history.ts`: 넥슨 `history/starforce`, `history/potential` 페이지 조회와 정규화, 장착·프리셋 장비 레벨 조회
 - `features/income/enhancement-model.ts`: 비용표, 비용 계산, 이력 ID 해시와 중복 제거, 날짜별 합계
 - `features/income/EnhancementPanel.tsx`: 기간 조회 → 조건 확인 → 기록 반영, 날짜별 삭제
+- `features/income/enhancement-luck.ts`, `EnhancementLuck.tsx`: 쓴 메소를 평균과 비교한 이득·손해([계산 방법](enhancement-luck.md))
 - 저장은 기존 `finance` 저장(기록장 ID·revision 검증)을 쓴다. DB 마이그레이션은 없다.
 
 ## 반영 방식

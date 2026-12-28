@@ -18,6 +18,8 @@ import {
   mergeEnhancements,
   removeEnhancementDay,
 } from './enhancement-model';
+import { guessRestore, type MainStat } from './enhancement-luck';
+import { EnhancementLuck } from './EnhancementLuck';
 import { readEnhancementMemory, writeEnhancementMemory } from './enhancement-memory';
 import './enhancement.css';
 
@@ -66,6 +68,11 @@ export function EnhancementPanel({
   const [mvp, setMvp] = useState(memory?.mvp ?? 0);
   const [pc, setPc] = useState(memory?.pc ?? false);
   const [huntIncluded, setHuntIncluded] = useState(false);
+  // 평균과 비교할 때만 쓰는 조건
+  const [restoreTo, setRestoreTo] = useState(12);
+  const [prices, setPrices] = useState<Record<string, number>>(memory?.prices || {});
+  const [stat, setStat] = useState<MainStat>(memory?.stat ?? 'STR');
+  const [applied, setApplied] = useState(false);
   const [working, setWorking] = useState(false);
   // 이력 불러오기 진행률: 날짜×종류 단계 + 장비 레벨 확인 1단계
   const [progress, setProgress] = useState<{ done: number; total: number; label: string } | null>(
@@ -181,9 +188,11 @@ export function EnhancementPanel({
       if (!mounted.current) return;
       setProgress({ done: total, total, label: `완료 · ${all.length}건 찾음` });
       setRows(all);
+      setApplied(false);
+      setRestoreTo(guessRestore(all));
       setMessage(
         all.length
-          ? `${all.length}건을 찾았어요. 조건을 확인하고 기록에 반영해 주세요.`
+          ? `${all.length}건을 찾았어요. 아래에서 결과를 확인해 주세요.`
           : '이 기간에 강화 이력이 없어요.',
       );
     } catch (e) {
@@ -196,6 +205,13 @@ export function EnhancementPanel({
     }
   }
 
+  /** 비교에만 쓰는 값은 기록에 반영하지 않아도 기억한다. 할인·레벨은 지난번에 반영한 값을 지킨다. */
+  function rememberLuck(next: { stat: MainStat; prices: Record<string, number> }) {
+    if (!book) return;
+    const kept = memory ?? { mvp: 0, pc: false, levels: {} };
+    writeEnhancementMemory(localStorage, book, { ...kept, ...next }, found);
+  }
+
   async function apply() {
     if (working || disabled || !rows) return;
     setWorking(true);
@@ -206,10 +222,11 @@ export function EnhancementPanel({
         return;
       }
       if (book) {
-        writeEnhancementMemory(localStorage, book, { mvp, pc, levels }, found);
+        writeEnhancementMemory(localStorage, book, { mvp, pc, levels, stat, prices }, found);
         setMemory(readEnhancementMemory(localStorage, book));
       }
-      setRows(null);
+      // 평균과 비교한 결과는 계속 볼 수 있게 이력을 남겨 둔다.
+      setApplied(true);
       setMessage(
         `${result.added}건 반영했어요.` +
           (result.duplicate ? ` 이미 반영된 ${result.duplicate}건은 건너뛰었어요.` : '') +
@@ -238,7 +255,8 @@ export function EnhancementPanel({
       <h2>강화 비용</h2>
       <p className="enh-note">
         넥슨 API 키로 스타포스와 잠재능력·에디셔널 메소 재설정 이력을 읽어 쓴 메소를 계산하고, 수입
-        기록과 목표 진행률에서 빼요. 실제 차감액이 아닌 추정값이며 {FROM} 이후 이력만 계산해요.
+        기록과 목표 진행률에서 빼요. 평균보다 이득인지 손해인지도 보여 줘요. 실제 차감액이 아닌
+        추정값이며 {FROM} 이후 이력만 계산해요.
       </p>
       <fieldset disabled={working || disabled} className="enh-form">
         <label>
@@ -341,6 +359,22 @@ export function EnhancementPanel({
               ))}
             </div>
           )}
+          <EnhancementLuck
+            rows={rows}
+            settings={{ ...settings, restoreTo, prices }}
+            onRestoreTo={setRestoreTo}
+            onPrice={(item, meso) => {
+              const next = { ...prices, [item]: meso };
+              setPrices(next);
+              rememberLuck({ stat, prices: next });
+            }}
+            stat={stat}
+            onStat={(next) => {
+              setStat(next);
+              rememberLuck({ stat: next, prices });
+            }}
+          />
+          <h3>기록에 반영할 강화 비용</h3>
           <p className="enh-total">
             <strong>−{money(String(total))} 메소</strong>
             <span>
@@ -363,10 +397,10 @@ export function EnhancementPanel({
           <button
             type="button"
             className="primary"
-            disabled={working || disabled || !counted}
+            disabled={working || disabled || !counted || applied}
             onClick={() => void apply()}
           >
-            기록에 반영
+            {applied ? '반영했어요' : '기록에 반영'}
           </button>
         </div>
       )}

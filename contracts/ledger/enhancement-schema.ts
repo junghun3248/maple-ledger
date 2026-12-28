@@ -24,6 +24,20 @@ export const enhancementRowSchema = z.object({
   additional: z.boolean().optional(),
   rolls: z.number().int().min(1).max(3).optional(),
   excluded: z.string().max(150).optional(),
+  // 아래는 평균과 비교할 때만 쓴다.
+  /** 스타포스 결과. 읽지 못하면 비운다. */
+  result: z.enum(['success', 'keep', 'destroy']).optional(),
+  /** 이벤트 파괴 확률 감소율, 흔적 복구 할인율(0~1) */
+  destroyCut: z.number().min(0).max(1).optional(),
+  restoreCut: z.number().min(0).max(1).optional(),
+  /** 이벤트로 성공 확률이 100%였던 시도 */
+  sure: z.boolean().optional(),
+  /** 재설정 뒤 등급, 쌓인 보장 횟수, 미라클 타임 */
+  gradeAfter: z.number().int().min(1).max(4).optional(),
+  stack: z.number().int().min(0).max(1000).optional(),
+  miracle: z.boolean().optional(),
+  part: z.string().max(40).optional(),
+  options: z.array(z.string().max(80)).max(9).optional(),
 });
 export type EnhancementRow = z.infer<typeof enhancementRowSchema>;
 export const enhancementResponseSchema = z.object({
