@@ -1,8 +1,8 @@
 'use client';
-import { useMemo, Fragment } from 'react';
+import { useMemo, useState } from 'react';
 import { Tabs } from 'radix-ui';
-import { ViewTabs, Pages, historyTime } from './EnhancementViews';
-import { enhancementCost } from './enhancement-model';
+import { ViewTabs, Pages } from './EnhancementViews';
+import { StarHistory, starResults } from './StarHistory';
 import { Star } from 'lucide-react';
 import type { EnhancementRow } from '@/contracts/ledger/enhancement-schema';
 import { RESTORE_TARGETS } from '@/features/starforce/model';
@@ -32,8 +32,21 @@ function Gain({ value }: { value: number }) {
 
 const percent = (rate: number) => `${Math.round(rate * 1000) / 10}%`;
 
+/** '한눈에'에 먼저 보여 줄 장비 수 */
+const TILES = 12;
+const resultKeys = ['success', 'keep', 'destroy'] as const;
+const initial = { item: '', character: '', hideLow: false };
+const starOrders = {
+  spent: { label: '메소 많이 쓴 순', compare: (a: StarLuck, b: StarLuck) => b.spent - a.spent },
+  tries: { label: '많이 강화한 순', compare: (a: StarLuck, b: StarLuck) => b.tries - a.tries },
+  gain: { label: '이득 큰 순', compare: (a: StarLuck, b: StarLuck) => b.gain - a.gain },
+};
+type StarOrder = keyof typeof starOrders;
+
 /** 장비 하나: 접으면 결과와 이득·손해, 펼치면 별마다의 성공률 */
 function StarCard({ star, icon, show }: { show: boolean; star: StarLuck; icon?: string }) {
+  const top = star.steps.at(-1);
+  const topKeep = top ? top.tries - top.success - top.destroys : 0;
   return (
     <details className="enh-card">
       <summary>
@@ -46,18 +59,31 @@ function StarCard({ star, icon, show }: { show: boolean; star: StarLuck; icon?: 
           <Star size={15} aria-hidden />
           {star.from === star.to ? star.to : `${star.from} → ${star.to}`}
         </span>
+        <b>{amount(star.spent)}</b>
         <span className="enh-card-tags">
-          {star.tries}번{star.destroys > 0 && <b className="enh-loss"> · 파괴 {star.destroys}</b>}
+          강화 {star.tries}번
+          {star.destroys > 0 && <b className="enh-loss"> · 파괴 {star.destroys}</b>}
         </span>
-        <small>
-          최다 연속 실패{' '}
-          {star.longest.count ? star.longest.star + '성에서 ' + star.longest.count + '번' : '0번'}
-        </small>
+        {top && (
+          <span className="star-top">
+            <span className="star-range">
+              <Star size={13} aria-hidden />
+              {top.star + 1}
+            </span>{' '}
+            도전 {top.success > 0 && <b className="enh-gain">{top.success}성공 </b>}
+            {topKeep > 0 && <b className="enh-keep">{topKeep}유지 </b>}
+            {top.destroys > 0 && <b className="enh-loss">{top.destroys}파괴</b>}
+          </span>
+        )}
+        {star.longest.count > 1 && (
+          <small>
+            {star.longest.star}성에서 {star.longest.count}번 연속 실패
+          </small>
+        )}
         {show && <Gain value={star.gain} />}
       </summary>
       <p className="enh-note">
-        쓴 메소 {amount(star.spent)}
-        {show && <> · 평균 {star.expected > 0 ? amount(star.expected) : '—'}</>}
+        {show && <>평균 {star.expected > 0 ? amount(star.expected) : '—'} · </>}강화 단계마다의 결과
       </p>
       <div className="enh-scroll" tabIndex={0}>
         <table className="enh-table">
@@ -113,103 +139,195 @@ export function StarforceLog({
   onRestoreTo: (star: number) => void;
   onPrice: (item: string, meso: number) => void;
 }) {
-  const tries = useMemo(
+  const [view, setView] = useState('summary');
+  const [filter, setFilter] = useState(initial);
+  const [order, setOrder] = useState<StarOrder>('spent');
+  const all = useMemo(
     () =>
       rows
         .filter((r) => r.kind === 'starforce')
         .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
     [rows],
   );
+  const choices = useMemo(
+    () => ({
+      item: [...new Set(all.map((r) => r.item))],
+      character: [...new Set(all.map((r) => r.character))],
+    }),
+    [all],
+  );
+  const tries = useMemo(
+    () =>
+      all.filter(
+        (r) =>
+          (!filter.item || r.item === filter.item) &&
+          (!filter.character || r.character === filter.character),
+      ),
+    [all, filter.item, filter.character],
+  );
+  const history = useMemo(
+    () => (filter.hideLow ? tries.filter((r) => r.stars === undefined || r.stars >= 12) : tries),
+    [tries, filter.hideLow],
+  );
   const stars = useMemo(() => starforceLuck(tries, settings), [tries, settings]);
   const rates = useMemo(() => starRates(tries), [tries]);
+  const sorted = useMemo(() => [...stars].sort(starOrders[order].compare), [stars, order]);
   const spending = useMemo(() => starSpending(tries, stars, settings), [tries, stars, settings]);
   const comparable = stars.reduce((sum, g) => sum + g.tries, 0);
   const broken = [...new Set(tries.filter((r) => r.result === 'destroy').map((r) => r.item))];
   const total = stars.reduce((sum, g) => sum + g.gain, 0);
+  const counts = resultKeys.map((key) => ({
+    key,
+    count: tries.filter((r) => !r.excluded && r.result === key).length,
+  }));
   const skipped = tries.filter((r) => !r.excluded && !r.result).length;
-  if (!tries.length) return <p className="enh-note">이 기간에 스타포스 이력이 없어요.</p>;
+  if (!all.length) return <p className="enh-note">이 기간에 스타포스 이력이 없어요.</p>;
 
   return (
     <section className="enh-luck" aria-label="스타포스 내역">
-      <Tabs.Root defaultValue="summary">
+      <Tabs.Root value={view} onValueChange={setView}>
         <ViewTabs label="스타포스 보기" />
-        <div className="enh-form">
+        <div className="enh-form enh-filters">
+          {(['item', 'character'] as const).map((field) => (
+            <label key={field}>
+              {{ item: '장비', character: '캐릭터' }[field]}
+              <select
+                value={filter[field]}
+                onChange={(e) => setFilter({ ...filter, [field]: e.target.value })}
+              >
+                <option value="">전체</option>
+                {choices[field].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+          {view === 'items' && (
+            <label>
+              정렬
+              <select value={order} onChange={(e) => setOrder(e.target.value as StarOrder)}>
+                {Object.entries(starOrders)
+                  .filter(([key]) => show || key !== 'gain')
+                  .map(([key, { label }]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          {view === 'history' && (
+            <label className="enh-check">
+              <input
+                type="checkbox"
+                checked={filter.hideLow}
+                onChange={(e) => setFilter({ ...filter, hideLow: e.target.checked })}
+              />
+              12성 미만 숨기기
+            </label>
+          )}
           <label className="enh-check">
             <input
               type="checkbox"
               role="switch"
               checked={show}
-              onChange={(e) => onShow(e.target.checked)}
+              onChange={(e) => {
+                onShow(e.target.checked);
+                if (!e.target.checked && order === 'gain') setOrder('spent');
+              }}
             />
             손익 표시
           </label>
         </div>
         {broken.length > 0 && (
-          <div className="enh-form">
-            <label>
-              파괴되면
-              <select
-                value={settings.restoreTo}
-                onChange={(e) => onRestoreTo(Number(e.target.value))}
-              >
-                {RESTORE_TARGETS.map((s) => (
-                  <option key={s} value={s}>
-                    {s === 12 ? '12성부터 다시' : s === 22 ? '직전 별로 복구' : `${s}성까지 복구`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {broken.map((item) => (
-              <label key={item}>
-                {item} 1개 가격 (억)
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  placeholder="0"
-                  value={settings.prices[item] ? settings.prices[item] / 1e8 : ''}
-                  onChange={(e) =>
-                    onPrice(item, Math.max(0, Math.round(Number(e.target.value || 0) * 1e8)))
-                  }
-                />
+          <details className="star-prices">
+            <summary>파괴 복구 방법·장비 가격 ({broken.length}개)</summary>
+            <div className="enh-form">
+              <label>
+                파괴되면
+                <select
+                  value={settings.restoreTo}
+                  onChange={(e) => onRestoreTo(Number(e.target.value))}
+                >
+                  {RESTORE_TARGETS.map((s) => (
+                    <option key={s} value={s}>
+                      {s === 12 ? '12성부터 다시' : s === 22 ? '직전 별로 복구' : `${s}성까지 복구`}
+                    </option>
+                  ))}
+                </select>
               </label>
-            ))}
-          </div>
+              {broken.map((item) => (
+                <label key={item}>
+                  {item} 1개 가격 (억)
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    placeholder="0"
+                    value={settings.prices[item] ? settings.prices[item] / 1e8 : ''}
+                    onChange={(e) =>
+                      onPrice(item, Math.max(0, Math.round(Number(e.target.value || 0) * 1e8)))
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
         )}
+        {!tries.length && <p role="status">조건에 맞는 내역이 없어요.</p>}
         <Tabs.Content value="summary">
           <p className="enh-luck-total">
-            쓴 메소 <strong>{spending.count ? amount(spending.spent) : '—'}</strong> · 시도{' '}
-            {tries.filter((r) => !r.excluded).length}회 · 파괴{' '}
-            {tries.filter((r) => r.result === 'destroy').length}회
+            쓴 메소 <strong>{spending.count ? amount(spending.spent) : '—'}</strong>
           </p>
           {show && comparable > 0 && (
             <p className="enh-luck-total">
               평균과 비교 <Gain value={total} />
             </p>
           )}
-          <p className="enh-note">
-            쓴 메소는 비용을 계산한 {spending.count}회, 평균 비교는 결과까지 확인한 {comparable}회
-            기준이에요. 확률 표는 100% 성공 이벤트를 제외해요. 차이는 퍼센트포인트(%p)예요.
-          </p>
-          <div className="enh-scroll" tabIndex={0}>
-            <table className="enh-table">
+          <div className="star-results">
+            {counts.map(({ key, count }) => {
+              const { label, Icon } = starResults[key];
+              return (
+                <span key={key} data-result={key}>
+                  <Icon size={24} aria-hidden />
+                  <b>{count.toLocaleString('ko-KR')}</b>
+                  <small>{label}</small>
+                </span>
+              );
+            })}
+          </div>
+          {stars.length > 0 && (
+            <>
+              <h4 className="star-heading">메소를 많이 쓴 장비</h4>
+              <div className="star-tiles">
+                {stars.slice(0, TILES).map((star) => (
+                  <span key={star.id} className="star-tile">
+                    <ItemIcon src={icons[star.item]} />
+                    <span className="star-range">
+                      <Star size={14} aria-hidden />
+                      {star.to}
+                    </span>
+                    <b>{amount(star.spent)}</b>
+                    <small>{star.item}</small>
+                  </span>
+                ))}
+              </div>
+              {stars.length > TILES && (
+                <button type="button" className="enh-more" onClick={() => setView('items')}>
+                  장비 {stars.length}개 모두 보기
+                </button>
+              )}
+            </>
+          )}
+          {rates.length > 0 && (
+            <table className="enh-table star-rates">
+              <caption>별마다 내 확률 (작은 글씨는 원래 확률)</caption>
               <thead>
                 <tr>
-                  <th rowSpan={2}>구간</th>
-                  <th rowSpan={2}>시도</th>
-                  {['성공', '유지', '파괴'].map((t) => (
-                    <th key={t} colSpan={3}>
-                      {t}
-                    </th>
-                  ))}
-                </tr>
-                <tr>
-                  {[0, 1, 2].map((i) => (
-                    <Fragment key={i}>
-                      <th>원래 확률</th>
-                      <th>내 확률</th>
-                      <th>차이</th>
-                    </Fragment>
+                  <th>구간</th>
+                  <th>시도</th>
+                  {resultKeys.map((key) => (
+                    <th key={key}>{starResults[key].label}</th>
                   ))}
                 </tr>
               </thead>
@@ -217,39 +335,39 @@ export function StarforceLog({
                 {rates.map((s) => (
                   <tr key={s.star}>
                     <td>
-                      {s.star}→{s.star + 1}성
+                      <span className="star-range">
+                        <Star size={14} aria-hidden />
+                        {s.star}
+                      </span>
                     </td>
                     <td>{s.tries}</td>
                     {s.rates.map(({ expected, actual, diff }, i) => {
-                      const delta = Number((diff * 100).toFixed(2));
+                      const delta = Math.round(diff * 1000);
+                      const good = i === 0 ? delta > 0 : delta < 0;
                       return (
-                        <Fragment key={i}>
-                          <td>{(expected * 100).toFixed(2)}%</td>
-                          <td>{(actual * 100).toFixed(2)}%</td>
-                          <td
-                            className={
-                              delta === 0
-                                ? ''
-                                : (i === 0 ? delta > 0 : delta < 0)
-                                  ? 'enh-gain'
-                                  : 'enh-loss'
-                            }
-                          >
-                            {delta > 0 ? '+' : ''}
-                            {delta}%p
-                          </td>
-                        </Fragment>
+                        <td key={resultKeys[i]}>
+                          <b className={delta === 0 ? '' : good ? 'enh-gain' : 'enh-loss'}>
+                            {percent(actual)}
+                          </b>
+                          <small>{percent(expected)}</small>
+                        </td>
                       );
                     })}
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          )}
+          <p className="enh-note">
+            쓴 메소는 비용을 계산한 {spending.count}회, 평균 비교는 결과까지 확인한 {comparable}회
+            기준이에요. 확률은 원래보다 좋으면 초록색, 나쁘면 빨간색이고 100% 성공 이벤트는 뺐어요.
+          </p>
         </Tabs.Content>
         <Tabs.Content value="items">
-          {!stars.length && <p>결과와 장비 레벨을 확인할 수 있는 시도가 없어요.</p>}
-          <Pages items={stars}>
+          {tries.length > 0 && !stars.length && (
+            <p>결과와 장비 레벨을 확인할 수 있는 시도가 없어요.</p>
+          )}
+          <Pages key={JSON.stringify(filter) + order} items={sorted}>
             {(page) => (
               <div className="enh-cards">
                 {page.map((star) => (
@@ -260,72 +378,12 @@ export function StarforceLog({
           </Pages>
         </Tabs.Content>
         <Tabs.Content value="history">
-          <Pages items={tries}>
-            {(page) => (
-              <div className="enh-scroll" tabIndex={0}>
-                <table className="enh-table enh-history">
-                  <thead>
-                    <tr>
-                      {['결과', '별 변화', '장비', '1회 비용', '이벤트·보호', '캐릭터', '시각'].map(
-                        (t) => (
-                          <th key={t}>{t}</th>
-                        ),
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {page.map((r) => {
-                      const cost = enhancementCost(r, settings);
-                      const after =
-                        r.starsAfter ??
-                        (r.stars !== undefined && r.result === 'success'
-                          ? r.stars + 1
-                          : r.result === 'keep'
-                            ? r.stars
-                            : undefined);
-                      const flags = [
-                        r.sure && '성공 100%',
-                        r.discount && '할인 ' + percent(r.discount),
-                        r.destroyCut && '파괴 감소 ' + percent(r.destroyCut),
-                        r.restoreCut && '복구 할인 ' + percent(r.restoreCut),
-                        r.safeguard && '파괴 방지',
-                      ].filter(Boolean);
-                      return (
-                        <tr key={r.id}>
-                          <td>
-                            <b
-                              className={
-                                r.result === 'success'
-                                  ? 'enh-gain'
-                                  : r.result === 'destroy'
-                                    ? 'enh-loss'
-                                    : 'enh-keep'
-                              }
-                            >
-                              {r.result
-                                ? { success: '성공', keep: '유지', destroy: '파괴' }[r.result]
-                                : '미확인'}
-                            </b>
-                          </td>
-                          <td>
-                            {r.stars ?? '—'} → {after ?? '—'}
-                          </td>
-                          <td>
-                            {r.item}
-                            <small>{r.excluded}</small>
-                          </td>
-                          <td>{cost === null ? '—' : money(String(cost))}</td>
-                          <td>{flags.join(' · ') || '—'}</td>
-                          <td>{r.character}</td>
-                          <td>{historyTime(r.at)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Pages>
+          <StarHistory
+            key={JSON.stringify(filter)}
+            rows={history}
+            icons={icons}
+            settings={settings}
+          />
         </Tabs.Content>
       </Tabs.Root>
       <details>
