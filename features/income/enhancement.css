@@ -505,7 +505,7 @@
 .enh-history th {
   text-align: left;
 }
-.enh-history svg {
+.enh-history .cube-icon {
   vertical-align: middle;
 }
 .enh-history tr[data-up] {
@@ -526,8 +526,10 @@
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 8px;
 }
-.cube-count svg {
+.cube-icon {
   flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 .cube-total .cube-count {
   flex-direction: column;

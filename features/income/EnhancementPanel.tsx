@@ -188,7 +188,7 @@ export function EnhancementPanel({
           <Tabs.Root defaultValue={rows.some((r) => r.kind !== 'starforce') ? 'cube' : 'starforce'}>
             <Tabs.List className="enh-tabs" aria-label="강화 종류">
               <Tabs.Trigger value="cube">
-                <CubeIcon cube="블랙" size={20} />
+                <CubeIcon cube="카르마 블랙 큐브" size={20} />
                 큐브
               </Tabs.Trigger>
               <Tabs.Trigger value="starforce">

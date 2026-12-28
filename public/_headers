@@ -8,6 +8,8 @@
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 /boss-icons/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/cube-icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 /boss-portraits/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 /hunting-example.webp
