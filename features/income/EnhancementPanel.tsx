@@ -425,21 +425,34 @@ export function EnhancementPanel({
         {message}
       </p>
 
+      {saved.length > 0 && <h3 className="enh-days-title">기록에 반영한 강화 비용</h3>}
       {saved.length > 0 && (
         <ul className="enh-days">
           {saved.slice(0, 31).map((day) => (
             <li key={day.date}>
-              <time>{day.date}</time>
-              <span>강화 {day.count}회</span>
-              <b>−{money(day.amount)}</b>
-              <button
-                type="button"
-                className="quiet"
-                disabled={working || disabled}
-                onClick={() => void remove(day.date)}
-              >
-                지우기
-              </button>
+              <div className="enh-day-head">
+                <time>{day.date}</time>
+                <b>−{money(day.amount)}</b>
+                <button
+                  type="button"
+                  className="quiet"
+                  disabled={working || disabled}
+                  onClick={() => void remove(day.date)}
+                >
+                  지우기
+                </button>
+              </div>
+              <ul className="enh-day-items">
+                {day.items.map((it) => (
+                  <li key={it.character + it.item}>
+                    <span>
+                      {it.item}
+                      <small>{[it.character, ...it.work].filter(Boolean).join(' · ')}</small>
+                    </span>
+                    <span>−{money(it.amount)}</span>
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
         </ul>

@@ -146,19 +146,64 @@ export async function mergeEnhancements(
 export const isEnhancementSpend = (e: Expense) =>
   e.category === 'enhancement' && e.calculated === true && !e.huntIncluded;
 
-/** 날짜별 강화 비용 합계와 건수 */
+export type EnhancedItem = {
+  item: string;
+  character: string;
+  amount: bigint;
+  /** '스타포스 12번 (17~21성)', '잠재능력 5번' */
+  work: string[];
+};
+/** 저장한 강화 비용을 장비별로 묶는다. 장비와 내용은 저장할 때 적은 memo에서 읽는다. */
+export function enhancedItems(expenses: Expense[]): EnhancedItem[] {
+  const items = new Map<
+    string,
+    Omit<EnhancedItem, 'work'> & { stars: number[]; potential: number; additional: number }
+  >();
+  for (const e of expenses) {
+    const [, character, item, star, kind, rolls] =
+      /^(.*?) · (.*) · (?:(\d+)→\d+성 시도|(잠재능력|에디셔널) 재설정 (\d+)회)$/.exec(e.memo) ?? [];
+    const id = JSON.stringify([character, item]);
+    const found = items.get(id) ?? {
+      item: item || '이름을 모르는 장비',
+      character: character || '',
+      amount: 0n,
+      stars: [],
+      potential: 0,
+      additional: 0,
+    };
+    found.amount += BigInt(e.amount);
+    if (star) found.stars.push(Number(star));
+    if (kind === '잠재능력') found.potential += Number(rolls);
+    if (kind === '에디셔널') found.additional += Number(rolls);
+    items.set(id, found);
+  }
+  return [...items.values()]
+    .sort((a, b) => (a.amount < b.amount ? 1 : a.amount > b.amount ? -1 : 0))
+    .map(({ stars, potential, additional, ...rest }) => {
+      const work: string[] = [];
+      if (stars.length) {
+        const low = Math.min(...stars);
+        const high = Math.max(...stars);
+        work.push(`스타포스 ${stars.length}번 (${low === high ? low : `${low}~${high}`}성)`);
+      }
+      if (potential) work.push(`잠재능력 ${potential}번`);
+      if (additional) work.push(`에디셔널 ${additional}번`);
+      return { ...rest, work };
+    });
+}
+
+/** 날짜별 강화 비용 합계와 장비별 내역 */
 export function enhancementDays(expenses: Expense[]) {
-  const days = new Map<string, { amount: bigint; count: number; ids: string[] }>();
+  const days = new Map<string, { amount: bigint; list: Expense[] }>();
   for (const e of expenses) {
     if (e.category !== 'enhancement' || !e.calculated) continue;
-    const day = days.get(e.date) || { amount: 0n, count: 0, ids: [] };
+    const day = days.get(e.date) || { amount: 0n, list: [] };
     day.amount += BigInt(e.amount);
-    day.count++;
-    day.ids.push(e.id);
+    day.list.push(e);
     days.set(e.date, day);
   }
   return [...days.entries()]
-    .map(([date, v]) => ({ date, ...v }))
+    .map(([date, { amount, list }]) => ({ date, amount, items: enhancedItems(list) }))
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 

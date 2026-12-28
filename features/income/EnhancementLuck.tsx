@@ -6,9 +6,12 @@ import { RESTORE_TARGETS } from '@/features/starforce/model';
 import { money } from '@/lib/ledger/format';
 import {
   gradeLuck,
+  itemLuck,
   MAIN_STATS,
   optionLuck,
   starforceLuck,
+  type GradeLuck,
+  type ItemLuck,
   type LuckSettings,
   type MainStat,
 } from './enhancement-luck';
@@ -30,50 +33,87 @@ function Gain({ value }: { value: number }) {
   );
 }
 
-type Line = {
-  id: string;
-  item: string;
-  character: string;
-  detail: string;
-  spent: number;
-  expected: number;
-  gain: number;
-};
-function LuckTable({ title, lines }: { title: string; lines: Line[] }) {
-  if (!lines.length) return null;
+const percent = (rate: number) => `${Math.round(rate * 1000) / 10}%`;
+
+const gradeText = (g: GradeLuck) =>
+  g.to > g.from ? `${GRADES[g.from - 1]}→${GRADES[g.to - 1]}` : `${GRADES[g.from - 1]}에서 아직`;
+
+/** 장비 하나: 접으면 결과와 이득·손해, 펼치면 별마다의 성공률과 잠재능력 내역 */
+function ItemCard({ luck, open }: { luck: ItemLuck; open: boolean }) {
+  const { star, grades, options } = luck;
+  const summary = [
+    luck.character,
+    star &&
+      `${star.from === star.to ? `${star.to}성 그대로` : `${star.from}→${star.to}성`}${star.destroys ? ` (파괴 ${star.destroys}번)` : ''}`,
+    ...grades.map((g) => `${kindName(g.mode)} ${gradeText(g)}`),
+    ...options.map((g) => `${kindName(g.mode)} 옵션 ${g.tries}번`),
+  ];
   return (
-    <>
-      <h4>{title}</h4>
-      <div className="enh-scroll">
-        <table className="enh-table">
-          <thead>
-            <tr>
-              <th>장비</th>
-              <th>결과</th>
-              <th>쓴 메소</th>
-              <th>평균</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line) => (
-              <tr key={line.id}>
-                <td>
-                  {line.item}
-                  <small>
-                    {line.character} · {line.detail}
-                  </small>
-                </td>
-                <td>
-                  <Gain value={line.gain} />
-                </td>
-                <td>{amount(line.spent)}</td>
-                <td>{line.expected > 0 ? amount(line.expected) : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+    <details className="enh-item" open={open || undefined}>
+      <summary>
+        <span className="enh-item-name">
+          {luck.item}
+          <small>{summary.filter(Boolean).join(' · ')}</small>
+        </span>
+        <span className="enh-item-result">
+          {luck.gain !== null && <Gain value={luck.gain} />}
+          <small>{amount(luck.spent)} 씀</small>
+        </span>
+      </summary>
+      {star && (
+        <>
+          <p className="enh-item-line">
+            <b>스타포스</b> {star.tries}번 · 쓴 메소 {amount(star.spent)} · 평균{' '}
+            {star.expected > 0 ? amount(star.expected) : '—'} · <Gain value={star.gain} />
+          </p>
+          <div className="enh-scroll">
+            <table className="enh-table">
+              <thead>
+                <tr>
+                  <th>강화</th>
+                  <th>시도</th>
+                  <th>성공</th>
+                  <th>파괴</th>
+                  <th>내 성공률</th>
+                  <th>원래 확률</th>
+                  <th>쓴 메소</th>
+                </tr>
+              </thead>
+              <tbody>
+                {star.steps.map((s) => (
+                  <tr key={s.star}>
+                    <td>
+                      {s.star}→{s.star + 1}성
+                    </td>
+                    <td>{s.tries}</td>
+                    <td>{s.success}</td>
+                    <td>{s.destroys || '—'}</td>
+                    <td className={s.success >= s.chance ? 'enh-gain' : 'enh-loss'}>
+                      {percent(s.success / s.tries)}
+                    </td>
+                    <td>{percent(s.chance / s.tries)}</td>
+                    <td>{amount(s.spent)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {grades.map((g) => (
+        <p key={g.id} className="enh-item-line">
+          <b>{kindName(g.mode)} 등급</b> {gradeText(g)} · {g.tries}번 · 쓴 메소 {amount(g.spent)} ·
+          평균 {amount(g.expected)} · <Gain value={g.gain} />
+        </p>
+      ))}
+      {options.map((g) => (
+        <p key={g.id} className="enh-item-line">
+          <b>{kindName(g.mode)} 레전드리 옵션</b> {g.tries}번 · 쓴 메소 {amount(g.spent)}
+          {g.best &&
+            ` · 가장 드문 결과 ${g.best.name} (평균 ${count(1 / g.best.chance)}번에 한 번)`}
+        </p>
+      ))}
+    </details>
   );
 }
 
@@ -96,6 +136,7 @@ export function EnhancementLuck({
   const stars = starforceLuck(rows, settings);
   const grades = useMemo(() => gradeLuck(rows), [rows]);
   const options = useMemo(() => optionLuck(rows, stat), [rows, stat]);
+  const items = itemLuck(stars, grades, options);
   const broken = [
     ...new Set(
       rows.filter((r) => r.kind === 'starforce' && r.result === 'destroy').map((r) => r.item),
@@ -158,80 +199,38 @@ export function EnhancementLuck({
           ))}
         </div>
       )}
-      <LuckTable
-        title="스타포스"
-        lines={stars.map((g) => ({
-          ...g,
-          detail: `${g.from}→${g.to}성 · ${g.tries}번${g.destroys ? ` · 파괴 ${g.destroys}번` : ''}`,
-        }))}
-      />
-      <LuckTable
-        title="잠재능력 등급 올리기"
-        lines={grades.map((g) => ({
-          ...g,
-          detail: `${kindName(g.mode)} · ${
-            g.to > g.from
-              ? `${GRADES[g.from - 1]}→${GRADES[g.to - 1]}`
-              : `${GRADES[g.from - 1]}에서 아직`
-          } · ${g.tries}번`,
-        }))}
-      />
       {options.length > 0 && (
-        <>
-          <h4>레전드리 옵션 돌리기</h4>
-          <div className="enh-form">
-            <label>
-              주스탯
-              <select
-                value={stat}
-                onChange={(e) =>
-                  onStat(MAIN_STATS.find((s) => s === e.target.value) ?? MAIN_STATS[0])
-                }
-              >
-                {MAIN_STATS.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="enh-scroll">
-            <table className="enh-table">
-              <thead>
-                <tr>
-                  <th>장비</th>
-                  <th>가장 드문 결과</th>
-                  <th>평균 횟수</th>
-                  <th>쓴 메소</th>
-                </tr>
-              </thead>
-              <tbody>
-                {options.map((g) => (
-                  <tr key={g.id}>
-                    <td>
-                      {g.item}
-                      <small>
-                        {g.character} · {kindName(g.mode)} · {g.tries}번
-                      </small>
-                    </td>
-                    <td>{g.best?.name ?? '—'}</td>
-                    <td>{g.best ? `${count(1 / g.best.chance)}번에 한 번` : '—'}</td>
-                    <td>{amount(g.spent)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="enh-note">
-            어떤 옵션을 노렸는지는 이력에 없어 위의 이득·손해에는 넣지 않았어요.
-          </p>
-        </>
+        <div className="enh-form">
+          <label>
+            주스탯
+            <select
+              value={stat}
+              onChange={(e) =>
+                onStat(MAIN_STATS.find((s) => s === e.target.value) ?? MAIN_STATS[0])
+              }
+            >
+              {MAIN_STATS.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      {items.length > 0 && <h4>장비별 결과 {items.length}개</h4>}
+      {items.map((luck, i) => (
+        <ItemCard key={luck.id} luck={luck} open={i === 0} />
+      ))}
+      {options.length > 0 && (
+        <p className="enh-note">
+          레전드리 옵션은 무엇을 노렸는지 이력에 없어 이득·손해에는 넣지 않았어요.
+        </p>
       )}
       <details>
         <summary>어떻게 계산하나요?</summary>
         <p className="enh-note">
           시도할 때마다 그때의 확률·할인·파괴 방지로 평균 비용을 구해 실제로 쓴 메소와 비교해요.
           파괴되면 고른 방법의 복구비와 장비 가격도 쓴 메소에 넣고, 잠재 등급은 이미 쌓인 보장
-          횟수까지 반영해요. 이름이 같은 장비는 한 줄로 합쳐요.
+          횟수까지 반영해요. 이름이 같은 장비는 하나로 합쳐요.
           {skipped > 0 && ` 결과를 읽지 못한 ${skipped}건은 비교에서 뺐어요.`}
         </p>
       </details>

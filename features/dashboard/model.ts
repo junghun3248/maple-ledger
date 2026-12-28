@@ -64,7 +64,10 @@ export function recentActivity(
     }
   for (const [date, v] of bossDays)
     items.push({ date, kind: '보스', title: `보스 ${v.count}마리 클리어`, amount: v.amount });
-  for (const day of enhancementDays(expenses))
-    items.push({ date: day.date, kind: '강화', title: `강화 ${day.count}회`, amount: -day.amount });
+  for (const day of enhancementDays(expenses)) {
+    const more = day.items.length - 1;
+    const title = day.items[0].item + (more ? ` 외 ${more}개` : '');
+    items.push({ date: day.date, kind: '강화', title, amount: -day.amount });
+  }
   return items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, limit);
 }

@@ -6,6 +6,7 @@ import { normalizeEnhancement } from '@/server/ledger/enhancement-history';
 import {
   gradeLuck,
   guessRestore,
+  itemLuck,
   optionLuck,
   starforceLuck,
   type LuckSettings,
@@ -154,6 +155,38 @@ test('legendary rolls show the rarest result for the chosen stat', () => {
   );
   assert.equal(optionLuck(rows, 'STR')[0].best?.name, 'STR 36%');
   assert.equal(optionLuck([{ ...rows[0], part: '모르는 부위' }], 'LUK')[0].best, null);
+});
+
+test('results are grouped by item with the success rate of each star', () => {
+  const rows = [
+    star(0, 17, 'keep'),
+    star(1, 17, 'success'),
+    star(2, 18, 'destroy'),
+    star(3, 12, 'success', { item: '장갑' }),
+    reset(4, 3, 4),
+    reset(5, 4, 4),
+    reset(6, 4, 4, { item: '반지' }),
+  ];
+  const s = { ...settings, levels: { 모자: 200, 장갑: 200 } };
+  const stars = starforceLuck(rows, s);
+  const grades = gradeLuck(rows);
+  const items = itemLuck(stars, grades, optionLuck(rows, 'STR'));
+  assert.deepEqual(items.map((i) => i.item).sort(), ['모자', '반지', '장갑'].sort());
+  const hat = items.find((i) => i.item === '모자')!;
+  assert.deepEqual(
+    hat.star!.steps.map((x) => [x.star, x.tries, x.success, x.destroys]),
+    [
+      [17, 2, 1, 0],
+      [18, 1, 0, 1],
+    ],
+  );
+  const chance = stepRate(17, { ...options, event: 'none' }).success;
+  assert.ok(Math.abs(hat.star!.steps[0].chance / 2 - chance) < 1e-12);
+  const stepSum = hat.star!.steps.reduce((sum, x) => sum + x.spent, 0);
+  assert.ok(Math.abs(stepSum - hat.star!.spent) < 1);
+  assert.equal(hat.gain, hat.star!.gain + hat.grades[0].gain);
+  assert.equal(hat.options.length, 1);
+  assert.equal(items.find((i) => i.item === '반지')!.gain, null, 'only legendary option rolls');
 });
 
 const raw = {

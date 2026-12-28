@@ -15,6 +15,7 @@ import {
   removeEnhancementDay,
 } from '@/features/income/enhancement-model';
 import { dailyIncome, emptyAssets, goalEarned } from '@/features/income/asset-model';
+import { recentActivity } from '@/features/dashboard/model';
 import { incomeSeries } from '@/features/income/model';
 import { assetSchema } from '@/contracts/ledger/finance-schema';
 
@@ -158,8 +159,8 @@ test('enhancement spending is subtracted from income, goals and the chart', asyn
   assert.equal(day.dailySpend, 38250000n);
   assert.equal(day.total, 61750000n);
   assert.deepEqual(
-    enhancementDays(finance.expenses).map((d) => [d.date, d.count, d.amount]),
-    [['2026-11-10', 1, 38250000n]],
+    enhancementDays(finance.expenses).map((d) => [d.date, d.amount]),
+    [['2026-11-10', 38250000n]],
   );
   // 사냥 전후 메소에 이미 포함된 비용은 다시 빼지 않는다.
   const included = await mergeEnhancements(emptyAssets(), [row], {
@@ -170,6 +171,32 @@ test('enhancement spending is subtracted from income, goals and the chart', asyn
     dailyIncome(records, bosses, included.finance.expenses).get('2026-11-10'),
     100000000n,
   );
+});
+
+test('saved spending is listed per item with what was done to it', async () => {
+  const at = (id: string, more: object, kind: 'starforce' | 'potential') =>
+    normalizeEnhancement({ ...star, id, ...more }, kind);
+  const rows = [
+    at('a', { before_starforce_count: 17 }, 'starforce'),
+    at('b', { before_starforce_count: 19 }, 'starforce'),
+    at('c', { after_potential_option: Array(9).fill({}) }, 'potential'),
+    at('d', { target_item: '모자 · 이벤트' }, 'potential'),
+  ];
+  const { finance } = await mergeEnhancements(emptyAssets(), rows, settings);
+  const [day] = enhancementDays(finance.expenses);
+  assert.deepEqual(
+    day.items.map((i) => [i.item, i.character, i.work]),
+    [
+      ['test item', 'fixture', ['스타포스 2번 (17~19성)', '잠재능력 3번']],
+      ['모자 · 이벤트', 'fixture', ['잠재능력 1번']],
+    ],
+  );
+  assert.equal(
+    day.items.reduce((sum, i) => sum + i.amount, 0n),
+    day.amount,
+  );
+  const [activity] = recentActivity([], { characters: [] }, 8, finance.expenses);
+  assert.equal(activity.title, 'test item 외 1개');
 });
 
 test('history endpoint validates input and never echoes the API key', async () => {

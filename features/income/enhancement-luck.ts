@@ -29,6 +29,15 @@ export type LuckSettings = EnhancementSettings & {
   prices: Record<string, number>;
 };
 type Group = { id: string; item: string; character: string };
+/** 별 하나에서 한 시도들. chance는 시도마다의 성공 확률을 더한 값이라 tries로 나누면 평균 확률이다. */
+export type StarStep = {
+  star: number;
+  tries: number;
+  success: number;
+  destroys: number;
+  chance: number;
+  spent: number;
+};
 export type StarLuck = Group & {
   from: number;
   to: number;
@@ -39,6 +48,7 @@ export type StarLuck = Group & {
   /** 오른 별만큼 평균적으로 드는 메소 */
   expected: number;
   gain: number;
+  steps: StarStep[];
 };
 
 const byTime = (a: EnhancementRow, b: EnhancementRow) => Date.parse(a.at) - Date.parse(b.at);
@@ -116,7 +126,22 @@ export function starforceLuck(rows: EnhancementRow[], settings: LuckSettings): S
       spent: 0,
       expected: 0,
       gain: 0,
+      steps: [],
     };
+    let step = group.steps.find((s) => s.star === star);
+    if (!step) {
+      step = { star, tries: 0, success: 0, destroys: 0, chance: 0, spent: 0 };
+      group.steps.push(step);
+      group.steps.sort((a, b) => a.star - b.star);
+    }
+    step.tries++;
+    step.chance += success;
+    step.spent += cost;
+    if (row.result === 'success') step.success++;
+    if (row.result === 'destroy') {
+      step.destroys++;
+      step.spent += restore;
+    }
     group.tries++;
     group.spent += cost;
     group.to = star;
@@ -293,4 +318,49 @@ export function optionLuck(rows: EnhancementRow[], stat: MainStat): OptionLuck[]
     groups.set(id, group);
   }
   return [...groups.values()].sort((a, b) => b.spent - a.spent);
+}
+
+export type ItemLuck = Group & {
+  star: StarLuck | null;
+  grades: GradeLuck[];
+  options: OptionLuck[];
+  spent: number;
+  /** 레전드리 옵션만 돌린 장비는 비교할 평균이 없어 null */
+  gain: number | null;
+};
+/** 스타포스·잠재 등급·레전드리 옵션 결과를 장비별로 묶는다. 많이 쓴 장비가 먼저 온다. */
+export function itemLuck(
+  stars: StarLuck[],
+  grades: GradeLuck[],
+  options: OptionLuck[],
+): ItemLuck[] {
+  const items = new Map<string, ItemLuck>();
+  const itemOf = ({ item, character, spent }: Group & { spent: number }) => {
+    const id = JSON.stringify([character, item]);
+    const found = items.get(id) ?? {
+      id,
+      item,
+      character,
+      star: null,
+      grades: [],
+      options: [],
+      spent: 0,
+      gain: null,
+    };
+    found.spent += spent;
+    items.set(id, found);
+    return found;
+  };
+  for (const g of stars) {
+    const found = itemOf(g);
+    found.star = g;
+    found.gain = (found.gain ?? 0) + g.gain;
+  }
+  for (const g of grades) {
+    const found = itemOf(g);
+    found.grades.push(g);
+    found.gain = (found.gain ?? 0) + g.gain;
+  }
+  for (const g of options) itemOf(g).options.push(g);
+  return [...items.values()].sort((a, b) => b.spent - a.spent);
 }

@@ -1,5 +1,6 @@
 # 개발일지
 
+- [2026-12-28: 강화 내역을 장비별로 표시](2026-12-28-enhancement-by-item.md)
 - [2026-12-28: 강화 내역의 이득·손해](2026-12-28-enhancement-luck.md)
 - [2026-12-28: 잠재능력 기대 비용 계산기](2026-12-28-potential-calculator.md)
 - [2026-12-28: 지난 2주 보스 기록 찾기](2026-12-28-boss-history-recovery.md)

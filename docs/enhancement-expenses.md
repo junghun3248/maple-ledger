@@ -17,6 +17,7 @@
 - 계산 비용은 `finance.expenses`에 `category: 'enhancement'`, `calculated: true`로 저장한다.
 - `dailyIncome`, `incomeSeries`가 이 비용을 빼므로 목표 진행률·예상 기간·수입 그래프·홈 요약이 모두 같은 기준을 쓴다.
 - `사냥 전후 메소에 이미 포함됨`을 선택하면 저장은 하되 다시 빼지 않는다(`huntIncluded`).
+- 반영한 비용은 날짜마다 장비별로 보여 준다(`enhancedItems`). 장비와 내용은 저장할 때 적은 `memo`에서 읽으므로 예전에 반영한 기록에도 나온다.
 - 예전 자산 화면의 수동 지출은 계산에 쓰지 않는다.
 
 ## 계산 범위와 한계
