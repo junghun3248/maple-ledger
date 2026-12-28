@@ -1,4 +1,5 @@
 'use client';
+import { NotebookPen } from 'lucide-react';
 import { PageHeading } from '@/components/ledger/PageHeading';
 import { useRef, useState } from 'react';
 
@@ -133,8 +134,19 @@ export function HuntingPage() {
   return (
     <div className="hunting-page">
       <main>
-        <PageHeading title="사냥 기록">
-          <button id="cloudStatus" onClick={() => setShowBook(true)}>
+        <PageHeading
+          title="사냥 기록"
+          description={
+            book.name
+              ? undefined
+              : '사냥 전후 메소와 조각을 입력해 보세요. 기록장을 열면 달력에 저장할 수 있어요.'
+          }
+        >
+          <button
+            id="cloudStatus"
+            className={book.name ? undefined : 'primary'}
+            onClick={() => setShowBook(true)}
+          >
             {book.name ? book.name + ' · 기록장' : '기록장 열기'}
           </button>
         </PageHeading>
@@ -179,21 +191,23 @@ export function HuntingPage() {
             </button>
           </div>
         )}
-        <section className="stats">
-          <article>
-            <span>선택한 달 · 메소 순증감</span>
-            <strong>{signed(total(rows, 'm'))} 메소</strong>
-          </article>
-          <article>
-            <span>솔 에르다 조각</span>
-            <strong>{signed(total(rows, 'f'))} 개</strong>
-          </article>
-          <article>
-            <span>사냥 기록</span>
-            <strong>{rows.length} 회</strong>
-            <small>기록한 날 {new Set(rows.map((r) => r.date)).size}일</small>
-          </article>
-        </section>
+        {book.name && (
+          <section className="stats">
+            <article>
+              <span>선택한 달 · 메소 순증감</span>
+              <strong>{signed(total(rows, 'm'))} 메소</strong>
+            </article>
+            <article>
+              <span>솔 에르다 조각</span>
+              <strong>{signed(total(rows, 'f'))} 개</strong>
+            </article>
+            <article>
+              <span>사냥 기록</span>
+              <strong>{rows.length} 회</strong>
+              <small>기록한 날 {new Set(rows.map((r) => r.date)).size}일</small>
+            </article>
+          </section>
+        )}
         <nav className="hunt-jumps" aria-label="사냥 화면 바로가기">
           <a href="#hunt-entry">사냥 기록 입력</a>
           <a href="#hunt-calendar">캘린더 보기</a>
@@ -201,7 +215,10 @@ export function HuntingPage() {
         <div className="workspace">
           <section id="hunt-entry" className="panel entry">
             <div className="section-head">
-              <h2>{editing ? '사냥 기록 수정' : '새 사냥 기록'}</h2>
+              <h2>
+                <NotebookPen size={19} aria-hidden="true" />
+                {editing ? '사냥 기록 수정' : '새 사냥 기록'}
+              </h2>
             </div>
             <form
               id="entryForm"
@@ -372,6 +389,7 @@ export function HuntingPage() {
             </form>
           </section>
           <Calendar
+            showSummary={!!book.name}
             records={book.records}
             month={month}
             selected={selected}

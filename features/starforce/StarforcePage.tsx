@@ -1,4 +1,7 @@
 'use client';
+import Image from 'next/image';
+import { Star } from 'lucide-react';
+import bossItems from '@/public/boss-items.json';
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeading } from '@/components/ledger/PageHeading';
 import { BookDialog } from '@/components/ledger/BookDialog';
@@ -23,6 +26,7 @@ import './starforce.css';
 
 const STORAGE = 'maple-starforce-v2';
 
+const itemIcons = new Map(bossItems.map(({ name, icon }) => [name, icon]));
 /** 자주 강화하는 장비(레벨만 정한다) */
 const presets: { level: number; items: string[] }[] = [
   { level: 140, items: ['마이스터링', '데이브레이크 펜던트'] },
@@ -275,19 +279,23 @@ export function StarforcePage() {
               <div key={g.level} className="sf-preset-row">
                 <b>Lv. {g.level}</b>
                 <div>
-                  {g.items.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      aria-pressed={view.item === item && o.level === g.level}
-                      onClick={() => {
-                        setView({ item });
-                        update({ level: g.level });
-                      }}
-                    >
-                      {item}
-                    </button>
-                  ))}
+                  {g.items.map((item) => {
+                    const icon = itemIcons.get(item);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        aria-pressed={view.item === item && o.level === g.level}
+                        onClick={() => {
+                          setView({ item });
+                          update({ level: g.level });
+                        }}
+                      >
+                        {icon && <Image src={icon} width={28} height={28} alt="" unoptimized />}
+                        {item}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ))}
@@ -432,6 +440,7 @@ export function StarforcePage() {
               </button>
             </div>
             <h2 id="sf-result">
+              <Star size={17} aria-hidden="true" />
               {view.item ? `${view.item} (${o.level}제)` : `${o.level}제`} · 시작 {o.from}성
             </h2>
           </div>
@@ -580,6 +589,13 @@ export function StarforcePage() {
                   <tr
                     key={r.target}
                     aria-selected={r.target === o.to}
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        update({ to: r.target });
+                      }
+                    }}
                     onClick={() => update({ to: r.target })}
                   >
                     {view.mode === 'total' ? (

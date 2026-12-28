@@ -1,39 +1,97 @@
-.dashboard .dash-hero {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.dashboard .dash-hero h1 {
-  margin: 0 0 6px;
-  font-size: 28px;
-}
-.dashboard .dash-hero p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
 .dashboard .dash-welcome {
-  padding: 28px;
-  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
   border-radius: 16px;
-  background: var(--surface);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+}
+.dashboard .dash-welcome svg {
+  color: var(--accent);
+  flex: none;
 }
 .dashboard .dash-welcome h2 {
-  margin: 0 0 6px;
-  font-size: 20px;
+  font-size: 1.125rem;
+  margin: 0 0 4px;
 }
 .dashboard .dash-welcome p {
-  margin: 0 0 18px;
+  margin: 0;
+  font-size: 0.875rem;
   color: var(--text-2);
 }
-.dashboard .dash-welcome div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.dashboard .dash-welcome button {
+  margin-left: auto;
+  flex: none;
+}
+.dashboard .dash-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  margin-top: 16px;
+}
+.dashboard .dash-shortcuts a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.dashboard .dash-shortcuts a:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
+.dashboard .dash-shortcuts svg:first-child {
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.dashboard .dash-shortcuts svg:last-child {
+  grid-area: 1/2;
+  color: var(--muted);
+}
+.dashboard .dash-shortcuts strong,
+.dashboard .dash-shortcuts span {
+  grid-column: 1/-1;
+}
+.dashboard .dash-shortcuts strong {
+  font: 700 1.0625rem var(--font-display);
+  color: var(--text);
+}
+.dashboard .dash-shortcuts span {
+  font-weight: 400;
+  line-height: 1.5;
+}
+@media (max-width: 960px) {
+  .dashboard .dash-shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .dashboard .dash-welcome {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 16px;
+    gap: 12px;
+  }
+  .dashboard .dash-welcome button {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .dashboard .dash-shortcuts {
+    gap: 8px;
+  }
+  .dashboard .dash-shortcuts a {
+    padding: 12px;
+  }
+  .dashboard .dash-shortcuts strong {
+    font-size: 1rem;
+  }
 }
 .dashboard a {
   color: var(--text-2);
@@ -46,14 +104,14 @@
 }
 .dashboard .dash-cards {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .dashboard .dash-cards article {
   display: grid;
   gap: 6px;
   align-content: start;
-  padding: 20px 22px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
@@ -78,11 +136,11 @@
 }
 .dashboard .dash-cards .dash-primary span,
 .dashboard .dash-cards .dash-primary small {
-  color: color-mix(in srgb, var(--on-accent) 72%, var(--accent));
+  color: var(--on-accent);
 }
 .dashboard .dash-grid {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 12px;
   margin: 12px 0;
 }
@@ -90,15 +148,13 @@
   margin: 0;
 }
 .dashboard .dash-panel {
-  padding: 20px 22px;
+  min-width: 0;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
 }
-.dashboard .dash-panel + .dash-panel,
-.dashboard .dash-grid + .dash-panel {
-  margin-top: 12px;
-}
+
 .dashboard .dash-panel h2 {
   margin: 0 0 10px;
   font-size: 17px;
@@ -172,7 +228,8 @@
 }
 .dashboard .dash-activity b {
   font-family: var(--font-display);
-  min-width: 90px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   text-align: right;
 }
 .dashboard .dash-activity b[data-negative] {
@@ -181,13 +238,11 @@
 @media (max-width: 860px) {
   .dashboard .dash-cards,
   .dashboard .dash-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .dashboard .dash-hero h1 {
-    font-size: 22px;
-  }
+
   .dashboard .dash-activity li {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(90px, 45%);
   }
   .dashboard .dash-activity time {
     display: none;

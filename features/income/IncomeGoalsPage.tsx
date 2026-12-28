@@ -1,4 +1,6 @@
 'use client';
+import { BookPrompt } from './BookPrompt';
+import { ChartNoAxesCombined } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { PageHeading } from '@/components/ledger/PageHeading';
 import { BookDialog } from '@/components/ledger/BookDialog';
@@ -35,43 +37,47 @@ export function IncomeGoalsPage() {
     <div className="income-page">
       <main>
         <PageHeading title="수입·목표">
-          <button disabled={busy} onClick={() => setOpened(true)}>
-            {name ? `${name} · 기록장` : '기록장 열기'}
-          </button>
+          {name && (
+            <button disabled={busy} onClick={() => setOpened(true)}>
+              {name} · 기록장
+            </button>
+          )}
         </PageHeading>
-        {!busy && (!name || failed) && (
-          <p className="income-status">
-            <span role="status">{status}</span>
-            {failed && (
-              <button type="button" onClick={() => void load()}>
-                다시 불러오기
-              </button>
-            )}
-          </p>
-        )}
-        <fieldset className="asset-workspace" disabled={busy || !name}>
-          <GoalsPanel
-            assets={assets}
-            ledger={{ records, bosses, expenses: assets.expenses }}
-            history={netHistory}
+        {!name ? (
+          <BookPrompt
+            icon={ChartNoAxesCombined}
+            title="목표까지 얼마나 남았을까요?"
+            detail="기록장을 열면 사냥과 보스 수입에서 강화 비용을 뺀 금액과 목표 달성률을 볼 수 있어요."
             busy={busy}
-            save={save}
-            creating={creating}
-            setCreating={setCreating}
+            error={failed ? status : undefined}
+            onRetry={() => void load()}
+            onOpen={() => setOpened(true)}
           />
-          <h2 className="income-section-title">기록한 메소</h2>
-          <Suspense fallback={<div className="income-chart" style={{ minHeight: 320 }} />}>
-            <IncomeChart records={records} bosses={bosses} expenses={assets.expenses} />
-          </Suspense>
-          {/* 기록장이 바뀌면 패널을 새로 만들어 이전 기록장의 조회 결과·진행 중 조회를 버린다. */}
-          <EnhancementPanel
-            key={name}
-            book={name}
-            assets={assets}
-            disabled={busy || !name}
-            save={save}
-          />
-        </fieldset>
+        ) : (
+          <fieldset className="asset-workspace" disabled={busy || !name}>
+            <GoalsPanel
+              assets={assets}
+              ledger={{ records, bosses, expenses: assets.expenses }}
+              history={netHistory}
+              busy={busy}
+              save={save}
+              creating={creating}
+              setCreating={setCreating}
+            />
+            <h2 className="income-section-title">기록한 메소</h2>
+            <Suspense fallback={<div className="income-chart" style={{ minHeight: 320 }} />}>
+              <IncomeChart records={records} bosses={bosses} expenses={assets.expenses} />
+            </Suspense>
+            {/* 기록장이 바뀌면 패널을 새로 만들어 이전 기록장의 조회 결과·진행 중 조회를 버린다. */}
+            <EnhancementPanel
+              key={name}
+              book={name}
+              assets={assets}
+              disabled={busy || !name}
+              save={save}
+            />
+          </fieldset>
+        )}
       </main>
       {opened && <BookDialog onClose={() => setOpened(false)} onOpened={load} />}
     </div>

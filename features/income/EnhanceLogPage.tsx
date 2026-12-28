@@ -1,4 +1,6 @@
 'use client';
+import { BookPrompt } from './BookPrompt';
+import { History } from 'lucide-react';
 import { useState } from 'react';
 import { BookDialog } from '@/components/ledger/BookDialog';
 import { EnhanceTabs } from '@/components/ledger/EnhanceTabs';
@@ -20,28 +22,32 @@ export function EnhanceLogPage() {
           title="내 강화 기록"
           description="장비마다 어떤 큐브를 얼마나 썼는지, 스타포스는 어떻게 됐는지 확인해요."
         >
-          <button disabled={busy} onClick={() => setOpened(true)}>
-            {name ? `${name} · 기록장` : '기록장 열기'}
-          </button>
+          {name && (
+            <button disabled={busy} onClick={() => setOpened(true)}>
+              {name} · 기록장
+            </button>
+          )}
         </PageHeading>
         <EnhanceTabs current="/enhance-log" />
-        {!busy && (!name || failed) && (
-          <p className="income-status">
-            <span role="status">{status}</span>
-            {failed && (
-              <button type="button" onClick={() => void load()}>
-                다시 불러오기
-              </button>
-            )}
-          </p>
+        {!name ? (
+          <BookPrompt
+            icon={History}
+            title="장비별 강화 내역을 모아 보세요"
+            detail="기록장을 열면 큐브와 스타포스 내역을 조회하고 강화 비용을 기록할 수 있어요."
+            busy={busy}
+            error={failed ? status : undefined}
+            onRetry={() => void load()}
+            onOpen={() => setOpened(true)}
+          />
+        ) : (
+          <EnhancementPanel
+            key={name}
+            book={name}
+            assets={assets}
+            disabled={busy || !name}
+            save={save}
+          />
         )}
-        <EnhancementPanel
-          key={name}
-          book={name}
-          assets={assets}
-          disabled={busy || !name}
-          save={save}
-        />
       </main>
       {opened && <BookDialog onClose={() => setOpened(false)} onOpened={load} />}
     </div>

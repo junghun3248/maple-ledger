@@ -1,7 +1,7 @@
 # 기능별 화면
 
 - `boss/`: 캐릭터 모아보기, API 일괄 가져오기, 클리어 자동 동기화(`auto-sync.ts`, `useBossSync.ts`), 지난 2주 보스 기록 찾기(`BossRecoveryDialog.tsx`, `boss-recovery.ts`), 보스 구성, 드롭 선택, 판매가 없는 물욕템 한꺼번에 입력(`UnsoldDialog.tsx`, `unsold.ts`), 수익 계산, 기록장 동기화
-- `dashboard/`: 홈 대시보드 요약과 최근 활동
+- `dashboard/`: 홈 바로가기와 수입·목표·최근 활동. 상단 메뉴와 강화 탭, 홈은 [공통 메뉴 목록](../components/ledger/navigation-groups.ts)을 함께 사용한다.
 - `income/`: 사냥·보스 누적 수입 그래프와 목표 ([구성](income/README.md))
 - `hexa/`: 헥사 계산기. 코어 비용표(`costs.ts`), 필요 재료·도달 레벨 계산(`model.ts`), HEXA 매트릭스 판(`HexaBoard.tsx`), 화면(`HexaPage.tsx`)
 - `starforce/`: 스타포스 기대 비용 계산기. 확률·1회 비용·파괴 복구·기댓값과 시뮬레이션(`model.ts`), 화면과 목표 등록(`StarforcePage.tsx`)

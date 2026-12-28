@@ -1,5 +1,6 @@
 .privacy-page section:not(.page-heading) {
-  margin-top: 16px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
   padding: 20px 22px;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -8,6 +9,7 @@
   line-height: 1.7;
 }
 .privacy-page h2 {
+  color: var(--accent);
   margin: 0 0 10px;
   font-size: 17px;
 }
@@ -22,6 +24,6 @@
   margin: 10px 0 0;
 }
 .privacy-page a {
-  color: inherit;
+  color: var(--accent);
   overflow-wrap: anywhere;
 }

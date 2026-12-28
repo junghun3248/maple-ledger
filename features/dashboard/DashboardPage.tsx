@@ -1,5 +1,8 @@
 'use client';
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { BookOpen, ChevronRight } from 'lucide-react';
+import { groups } from '@/components/ledger/navigation-groups';
+import { PageHeading } from '@/components/ledger/PageHeading';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BookDialog } from '@/components/ledger/BookDialog';
@@ -52,30 +55,44 @@ export function DashboardPage({
   return (
     <div className="income-page dashboard">
       <main>
-        <section className="dash-hero">
-          <div>
-            <h1>쌓이는 기록만큼, 가까워지는 목표</h1>
-            <p>사냥 메소와 보스 수익을 기록하는 메이플 가계부예요.</p>
-          </div>
-          <button disabled={busy} onClick={() => setOpened(true)}>
-            {name ? `${name} · 기록장` : '기록장 열기'}
-          </button>
-        </section>
-        {!name && !busy ? (
-          <section className="dash-welcome">
-            <h2>기록장을 열면 내 기록이 여기에 모여요</h2>
-            <p>기록장 이름과 비밀번호만 있으면 다른 기기에서도 이어서 볼 수 있어요.</p>
-            <div>
-              <button className="primary" onClick={() => setOpened(true)}>
-                기록장 열기 · 만들기
+        <PageHeading
+          title={name ? '내 기록장' : '쌓이는 기록만큼, 가까워지는 목표'}
+          description={name ? undefined : '사냥 메소와 보스 수익을 기록하는 메이플 가계부예요.'}
+        >
+          {name && (
+            <button disabled={busy} onClick={() => setOpened(true)}>
+              {name} · 기록장
+            </button>
+          )}
+        </PageHeading>
+        {!name ? (
+          <>
+            <section className="dash-welcome">
+              <BookOpen size={32} aria-hidden="true" />
+              <div>
+                <h2>내 기록을 한곳에서 확인하세요</h2>
+                <p>기록장을 열면 다른 기기에서도 수입과 목표를 이어서 볼 수 있어요.</p>
+              </div>
+              <button className="primary" disabled={busy} onClick={() => setOpened(true)}>
+                기록장 열기
               </button>
-              <Link href="/hunting">사냥 기록하기</Link>
-              <Link href="/boss">보스 정산하기</Link>
-            </div>
-          </section>
+            </section>
+            <nav className="dash-shortcuts" aria-label="기능 바로가기">
+              {groups
+                .flatMap((group) => group.pages)
+                .filter((page) => page.path !== '/')
+                .map(({ path, name, hint, icon: Icon }) => (
+                  <Link key={path} href={path}>
+                    <Icon size={25} aria-hidden="true" />
+                    <strong>{name}</strong>
+                    <span>{hint}</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </Link>
+                ))}
+            </nav>
+          </>
         ) : (
           <>
-            <WeeklyLeftCard state={bosses} items={items} rules={rules} />
             <section className="dash-cards">
               <article className="dash-primary">
                 <span>
@@ -107,18 +124,6 @@ export function DashboardPage({
               </article>
             </section>
             <div className="dash-grid">
-              <section className="dash-panel">
-                <h2>최근 7일</h2>
-                <div className="dash-chart" role="img" aria-label="최근 7일 일별 사냥·보스 수입">
-                  <Suspense fallback={<div style={{ height: 220 }} />}>
-                    <WeekChart chart={chart} />
-                  </Suspense>
-                </div>
-                <p className="dash-legend">
-                  <span data-kind="hunting">사냥</span>
-                  <span data-kind="boss">보스</span>
-                </p>
-              </section>
               <NextGoalCard
                 goals={assets.goals}
                 ledger={{ records, bosses, expenses: assets.expenses }}
@@ -126,31 +131,44 @@ export function DashboardPage({
                 onOpen={() => router.push('/income')}
                 onCreate={() => router.push('/income?goal=new')}
               />
+              <section className="dash-panel">
+                <div className="dash-panel-head">
+                  <h2>최근 활동</h2>
+                  <Link href="/hunting">기록 보기 →</Link>
+                </div>
+                {activity.length ? (
+                  <ul className="dash-activity">
+                    {activity.map((a, i) => (
+                      <li key={a.date + a.kind + i}>
+                        <span className="dash-kind" data-kind={a.kind}>
+                          {a.kind}
+                        </span>
+                        <span className="dash-title">{a.title}</span>
+                        <time>{short(a.date)}</time>
+                        <b data-negative={a.amount < 0n || undefined}>
+                          {a.amount > 0n ? '+' : ''}
+                          {money(a.amount)}
+                        </b>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="goal-empty">아직 기록이 없어요. 사냥이나 보스를 기록해 보세요.</p>
+                )}
+              </section>
             </div>
+            <WeeklyLeftCard state={bosses} items={items} rules={rules} />
             <section className="dash-panel">
-              <div className="dash-panel-head">
-                <h2>최근 활동</h2>
-                <Link href="/hunting">기록 보기 →</Link>
+              <h2>최근 7일</h2>
+              <div className="dash-chart" role="img" aria-label="최근 7일 일별 사냥·보스 수입">
+                <Suspense fallback={<div style={{ height: 220 }} />}>
+                  <WeekChart chart={chart} />
+                </Suspense>
               </div>
-              {activity.length ? (
-                <ul className="dash-activity">
-                  {activity.map((a, i) => (
-                    <li key={a.date + a.kind + i}>
-                      <span className="dash-kind" data-kind={a.kind}>
-                        {a.kind}
-                      </span>
-                      <span className="dash-title">{a.title}</span>
-                      <time>{short(a.date)}</time>
-                      <b data-negative={a.amount < 0n || undefined}>
-                        {a.amount > 0n ? '+' : ''}
-                        {money(a.amount)}
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="goal-empty">아직 기록이 없어요. 사냥이나 보스를 기록해 보세요.</p>
-              )}
+              <p className="dash-legend">
+                <span data-kind="hunting">사냥</span>
+                <span data-kind="boss">보스</span>
+              </p>
             </section>
           </>
         )}

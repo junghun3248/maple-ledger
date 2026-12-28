@@ -22,6 +22,8 @@
 
 /* 목표 */
 .goal-hero {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 16px 0;
   padding: 22px 24px;
   border: 1px solid var(--border);
@@ -29,6 +31,8 @@
   background: var(--surface);
 }
 .goal-hero-head {
+  flex-wrap: wrap;
+  gap: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -88,7 +92,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--text);
+  background: var(--accent);
   transition: width 0.3s;
 }
 [data-reached] .goal-bar span {

@@ -21,6 +21,7 @@
   font-weight: 600;
 }
 .hexa-key label {
+  min-width: 0;
   flex: 1 1 240px;
 }
 .hexa-page input:not([type='range']),
@@ -92,7 +93,7 @@
   font-size: 12px;
   font-weight: 700;
   color: #fff;
-  background: var(--hexa-color);
+  background: var(--hexa-dark);
   white-space: nowrap;
 }
 /* 라벨은 칸이 없는 가운데 양옆 빈 곳에 둔다. */
@@ -217,6 +218,9 @@
 
 /* 오른쪽 카드 */
 .hexa-side {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   display: grid;
   gap: 14px;
 }
@@ -229,7 +233,7 @@
 }
 .hexa-owned {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .hexa-owned label:last-child {
@@ -255,12 +259,12 @@
 }
 .hexa-levels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .hexa-detail input[type='range'] {
   width: 100%;
-  accent-color: #7a52e0;
+  accent-color: var(--accent);
 }
 .hexa-cost {
   display: grid;
@@ -285,6 +289,7 @@
   color: var(--danger);
 }
 .hexa-cost strong {
+  color: var(--accent);
   font-family: var(--font-display, inherit);
   font-size: 18px;
 }
@@ -307,7 +312,7 @@
 }
 @media (max-width: 900px) {
   .hexa-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 480px) {
@@ -347,4 +352,28 @@
 }
 .hexa-character {
   flex: 1 1 240px;
+}
+
+.hexa-page .hexa-key button {
+  min-width: 72px;
+  min-height: 40px;
+}
+.hexa-page .hexa-key input {
+  width: 100%;
+  min-height: 40px;
+}
+@media (max-width: 480px) {
+  .hexa-page .hexa-key {
+    gap: 8px;
+  }
+  .hexa-page .hexa-key label {
+    flex-basis: 190px;
+  }
+  .hexa-page .hexa-panel,
+  .hexa-page .hexa-card {
+    padding: 14px;
+  }
+  .hexa-page .hexa-owned label {
+    min-width: 0;
+  }
 }

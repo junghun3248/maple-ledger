@@ -35,7 +35,7 @@
 .boss-dashboard a:focus-visible,
 .boss-dashboard input:focus-visible,
 .boss-dashboard select:focus-visible {
-  outline: 3px solid var(--border-strong);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 .boss-dashboard [hidden] {
@@ -88,17 +88,15 @@
   display: grid;
   grid-template-columns: 1.2fr 1fr 1fr;
   gap: 16px;
-  margin: 22px 0 28px;
+  margin: 14px 0 16px;
 }
 .boss-dashboard .stats article {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 24px;
+  padding: 16px;
 }
-.boss-dashboard .stats article:first-child {
-  background: var(--surface-3);
-}
+
 .boss-dashboard .stats span {
   font-size: 12px;
   font-weight: 600;
@@ -161,17 +159,33 @@
   text-align: center;
   border: 1px dashed var(--border);
   border-radius: 16px;
-  padding: 70px 20px;
+  padding: 24px 16px;
+  background: var(--accent-soft);
   color: var(--muted);
 }
-.boss-dashboard .empty > span {
-  font-size: 42px;
+.boss-dashboard .boss-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.boss-dashboard .boss-preview img {
+  object-fit: contain;
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--accent-line);
+}
+.boss-dashboard .boss-preview img:nth-child(2) {
+  width: 76px;
+  height: 76px;
 }
 .boss-dashboard .empty h3 {
-  margin-top: 20px;
+  margin: 14px 0 0;
+  color: var(--text);
 }
 .boss-dashboard .empty p {
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .boss-dashboard .fields {
@@ -400,9 +414,9 @@
   background: var(--surface-3);
 }
 .boss-dashboard .boss-card.chosen {
-  background: var(--surface-3);
-  border-color: var(--border-strong);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .boss-dashboard .boss-portrait {
   width: 46px;
@@ -426,6 +440,7 @@
   margin-top: 12px;
 }
 .boss-dashboard .difficulty-chip {
+  min-height: 36px;
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 6px;
@@ -497,8 +512,10 @@
   min-height: 80px;
 }
 .boss-dashboard .loot-tile img {
-  width: auto;
-  height: auto;
+  width: 44px;
+  height: 44px;
+  background: var(--surface-2);
+  border-radius: 10px;
   max-width: 44px;
   max-height: 44px;
   object-fit: contain;
@@ -506,7 +523,7 @@
   opacity: 1;
 }
 .boss-dashboard .loot-tile[aria-pressed='true'] {
-  background: var(--surface-3);
+  background: var(--accent-soft);
   color: var(--text);
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
@@ -582,10 +599,7 @@
   color: var(--on-accent);
   border-color: var(--accent);
 }
-.boss-dashboard .stats .week-hero small,
-.boss-dashboard .stats .week-hero > span {
-  color: color-mix(in srgb, var(--on-accent) 72%, var(--accent));
-}
+
 .boss-dashboard .sheet-actions {
   display: flex;
   gap: 7px;
@@ -610,25 +624,26 @@
     flex-wrap: wrap;
   }
 }
-.boss-dashboard .stats article.week-hero {
-  background: var(--accent);
-  color: var(--on-accent);
-}
+
 .boss-dashboard .stats article.week-hero strong {
   color: var(--on-accent);
 }
-/* 이번 주 / 전체 수익: 금액마다 한 줄씩, 금액 중간에서는 줄이 바뀌지 않게 한다. */
-.boss-dashboard .stats .week-split span {
-  display: block;
-  margin: 0;
-  font: inherit;
-  letter-spacing: inherit;
-  color: inherit;
-  white-space: nowrap;
+.boss-dashboard .stats .week-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0.25em;
+  align-items: baseline;
 }
-.boss-dashboard .stats article.week-hero small,
+.boss-dashboard .stats .week-split span {
+  display: inline-block;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 .boss-dashboard .stats article.week-hero > span {
-  color: color-mix(in srgb, var(--on-accent) 72%, var(--accent));
+  color: var(--on-accent);
 }
 .boss-dashboard .sync-bar {
   display: flex;

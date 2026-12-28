@@ -45,10 +45,7 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.starforce-page button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
+
 .starforce-page button[aria-pressed='true'],
 .starforce-page .starforce-primary {
   border-color: var(--accent);
@@ -68,6 +65,23 @@
   gap: 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border);
+}
+.starforce-page .sf-preset-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  white-space: normal;
+  padding: 6px 9px;
+}
+.starforce-page .sf-preset-row img {
+  object-fit: contain;
+  flex: none;
+}
+.starforce-page #sf-result svg {
+  color: var(--accent);
+  vertical-align: middle;
+  fill: var(--accent-soft);
 }
 .sf-preset-row b {
   padding-top: 7px;
@@ -145,7 +159,12 @@
   gap: 4px;
   margin-top: 14px;
 }
+.sf-stars button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--accent-line);
+  font-weight: 800;
+}
 .sf-stars button {
+  min-height: 38px;
   padding: 6px 0;
   font-size: 12px;
 }
@@ -169,16 +188,18 @@
 }
 .sf-summary {
   margin-top: 14px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
+  padding: 16px;
+  border: 1px solid var(--accent-line);
   border-radius: 12px;
-  background: var(--surface-2);
+  background: var(--accent-soft);
 }
 .sf-summary > div:first-child span {
   color: var(--muted);
   font-size: 13px;
 }
 .starforce-total {
+  color: var(--accent);
+  overflow-wrap: anywhere;
   display: block;
   font: 700 clamp(22px, 2.6vw, 30px) / 1.25 var(--font-display, var(--font-body));
   font-variant-numeric: tabular-nums;
@@ -245,10 +266,20 @@
   background: var(--surface-2);
 }
 .starforce-table tbody tr[aria-selected='true'] {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 700;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
+  .starforce-page .starforce-table tr[aria-selected] {
+    height: 42px;
+  }
+  .starforce-page .starforce-card {
+    padding: 14px;
+  }
+  .starforce-page button {
+    white-space: normal;
+  }
   .sf-stars {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }

@@ -14,10 +14,12 @@
   border-radius: 10px;
 }
 .pt-targets label[data-on='true'] {
+  background: var(--accent-soft);
   border-color: var(--accent);
 }
 .pt-targets select {
   width: 140px;
+  max-width: 55%;
   padding: 7px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 9px;

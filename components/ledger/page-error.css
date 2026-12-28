@@ -1,0 +1,41 @@
+.page-error {
+  box-sizing: border-box;
+  width: min(32rem, 100% - 32px);
+  margin: 12vh auto;
+  padding: 24px 16px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  word-break: keep-all;
+}
+.page-error h1 {
+  font-size: 1.4rem;
+}
+.page-error p {
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.page-error div {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.page-error a,
+.page-error button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+}
+
+.page-error a {
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 0 14px;
+  font-size: 0.875rem;
+  text-decoration: none;
+}

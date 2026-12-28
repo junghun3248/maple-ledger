@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { PageHeading } from '@/components/ledger/PageHeading';
 import { useState, useMemo, useCallback } from 'react';
 
@@ -112,14 +113,16 @@ export function BossPage({
     <div className="boss-dashboard">
       <main>
         <PageHeading title="보스 정산">
+          {book.name && (
+            <button className="primary" disabled={book.busy} onClick={() => void book.save()}>
+              저장
+            </button>
+          )}
           <button
-            className="primary"
+            className={book.name ? undefined : 'primary'}
             disabled={book.busy}
-            onClick={() => (book.name ? void book.save() : setDialog('book'))}
+            onClick={() => setDialog('book')}
           >
-            저장
-          </button>
-          <button disabled={book.busy} onClick={() => setDialog('book')}>
             {book.name ? book.name + ' · 기록장' : '기록장 열기'}
           </button>
         </PageHeading>
@@ -182,27 +185,29 @@ export function BossPage({
             </button>
           </div>
         </div>
-        <section className="stats" aria-label="주간 수익 요약">
-          <article className="week-hero">
-            <span>주간 보스 · 이번 주 수익 / 전체 수익</span>
-            {/* 전체 수익: 등록한 보스를 다 깨서 결정석을 다 먹었을 때 + 지금까지 얻은 물욕템 */}
-            <strong className="week-split">
-              <span>{money(weekly.total)} /</span>
-              <span>{money(fullCrystal + weekly.loot)} 메소</span>
-            </strong>
-            <div>
-              결정석 {money(weekly.crystal)} + 물욕템 {money(weekly.loot)}
-            </div>
-          </article>
-          <article>
-            <span>{character?.name || '선택한 캐릭터'} · 이번 주</span>
-            <strong>{money(characterTotal)} 메소</strong>
-          </article>
-          <article>
-            <span>{Number(date.slice(5, 7))}월 수익</span>
-            <strong>{money(monthTotal)} 메소</strong>
-          </article>
-        </section>
+        {(book.name || character) && (
+          <section className="stats" aria-label="주간 수익 요약">
+            <article className="week-hero">
+              <span>주간 보스 · 이번 주 수익 / 전체 수익</span>
+              {/* 전체 수익: 등록한 보스를 다 깨서 결정석을 다 먹었을 때 + 지금까지 얻은 물욕템 */}
+              <strong className="week-split">
+                <span>{money(weekly.total)}</span>
+                <span>/ {money(fullCrystal + weekly.loot)} 메소</span>
+              </strong>
+              <div>
+                결정석 {money(weekly.crystal)} + 물욕템 {money(weekly.loot)}
+              </div>
+            </article>
+            <article>
+              <span>{character?.name || '선택한 캐릭터'} · 이번 주</span>
+              <strong>{money(characterTotal)} 메소</strong>
+            </article>
+            <article>
+              <span>{Number(date.slice(5, 7))}월 수익</span>
+              <strong>{money(monthTotal)} 메소</strong>
+            </article>
+          </section>
+        )}
         <fieldset disabled={book.busy} className="boss-workspace">
           <div className="board-toolbar">
             <div>
@@ -259,8 +264,18 @@ export function BossPage({
           />
           {!book.state.characters.length && (
             <div className="empty">
+              <div className="boss-preview" aria-hidden="true">
+                {['스우', '가디언 엔젤 슬라임', '루시드'].map((name) => {
+                  const icon = catalog.find((b) => b.name === name)?.icon;
+                  return (
+                    icon && (
+                      <Image key={name} src={icon} alt="" width={64} height={64} unoptimized />
+                    )
+                  );
+                })}
+              </div>
               <h3>내 캐릭터와 보스를 한눈에</h3>
-              <p>게임 내 스케줄러에 등록한 보스를 가져오세요.</p>
+              <p>게임 내 스케줄러에서 보스를 가져와 결정석과 물욕템 수익을 계산해 보세요.</p>
               <button className="primary" onClick={() => setDialog('scheduler')}>
                 스케줄러에서 API로 캐릭터 추가
               </button>

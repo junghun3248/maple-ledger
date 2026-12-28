@@ -1,5 +1,5 @@
 .feedback-form {
-  margin-top: 20px;
+  margin-top: 16px;
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -21,6 +21,7 @@
   min-height: 96px;
 }
 .feedback-form-foot {
+  flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -46,8 +47,11 @@
   padding: 0;
 }
 .feedback-list li {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 16px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
 }
 .feedback-body {
   margin: 0 0 4px;
@@ -69,9 +73,11 @@
   overflow-wrap: anywhere;
 }
 .feedback-reply b {
+  color: var(--accent);
   margin-right: 6px;
 }
 .feedback-admin-row {
+  flex-wrap: wrap;
   display: flex;
   gap: 8px;
   margin-top: 8px;

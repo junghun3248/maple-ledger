@@ -12,7 +12,7 @@
   --font-body:
     system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   --font-display: 'Maplestory', var(--font-body);
-  --bg: #f6f6f7;
+  --bg: #f8f7f5;
   --surface: #ffffff;
   --surface-2: #f4f4f5;
   --surface-3: #e8e8eb;
@@ -20,12 +20,15 @@
   --border-strong: #c9c9cf;
   --text: #18181b;
   --text-2: #3f3f46;
-  --muted: #6b6b73;
-  --accent: #18181b;
+  --muted: #595961;
+  --accent: #ae4008;
+  --accent-soft: #fff1e5;
+  --accent-line: #edbd97;
+  --video-bg: #000;
   --on-accent: #ffffff;
-  --success: #137538;
+  --success: #106532;
   --success-bg: #e7f6ec;
-  --warning: #b45309;
+  --warning: #984406;
   --warning-bg: #fdf4e3;
   --danger: #b91c1c;
   /* 보스 난이도 배지 배경(흰 글자). 글자색으로 쓸 때는 --text와 섞어 두 테마 모두 대비를 맞춘다. */
@@ -50,7 +53,9 @@
     --text: #f4f4f5;
     --text-2: #e4e4e7;
     --muted: #b4b4bc;
-    --accent: #f4f4f5;
+    --accent: #ffac67;
+    --accent-soft: #38261d;
+    --accent-line: #805132;
     --on-accent: #18181b;
     --success: #4ade80;
     --success-bg: #12301f;
@@ -72,7 +77,9 @@
   --text: #f4f4f5;
   --text-2: #e4e4e7;
   --muted: #b4b4bc;
-  --accent: #f4f4f5;
+  --accent: #ffac67;
+  --accent-soft: #38261d;
+  --accent-line: #805132;
   --on-accent: #18181b;
   --success: #4ade80;
   --success-bg: #12301f;
@@ -92,7 +99,7 @@ body {
 }
 /* 키보드 포커스 표시를 사이트 색으로 통일한다. 기능별 포커스 스타일이 있으면 그쪽이 우선한다. */
 :where(:focus-visible) {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 strong,
@@ -126,6 +133,7 @@ h3,
 }
 /* 기능별 스타일이 없는 대화상자의 기본 모양 */
 dialog {
+  box-sizing: border-box;
   width: min(480px, calc(100vw - 28px));
   max-height: 90dvh;
   padding: 24px;
@@ -209,9 +217,12 @@ dialog > .heading h2 {
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 32px 28px 64px;
+  padding: 22px 28px 48px;
   color: var(--text);
   font-family: var(--font-body);
+}
+.live-timer-page {
+  padding: 32px 28px 64px;
 }
 .feedback-page,
 .privacy-page,
@@ -226,7 +237,7 @@ dialog > .heading h2 {
   .hexa-page,
   .feedback-page,
   .privacy-page {
-    padding: 24px 16px 48px;
+    padding: 16px 16px 40px;
   }
 }
 /* 모든 페이지 맨 아래 문의 연락처 */
@@ -244,4 +255,76 @@ dialog > .heading h2 {
   display: inline-block;
   color: inherit;
   text-decoration: underline;
+}
+
+:where(main:not(.live-timer-page), dialog)
+  :where(button, input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 10px;
+}
+:where(main:not(.live-timer-page), dialog)
+  :where(button, input:not([type='checkbox'], [type='radio'], [type='range']), select) {
+  min-height: 36px;
+}
+:where(main) :where(button.primary, button.secondary, button.quiet) {
+  padding: 9px 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 0.875rem/1.4 var(--font-body);
+  cursor: pointer;
+}
+:where(main) :where(button.primary) {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+:where(main) :where(input, select) {
+  accent-color: var(--accent);
+}
+body main:not(.live-timer-page) button:disabled,
+body .page-heading-actions button:disabled {
+  opacity: 1;
+  background: var(--surface-3);
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+:where(main) :where(.stats article, .dash-cards article, .income-stats article) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  body
+    :is(main:not(.live-timer-page, .live-page), .maple-sitebar, dialog, .site-footer)
+    :is(button, select, input:not([type='checkbox'], [type='radio'], [type='hidden']), summary, a) {
+    min-height: 40px;
+  }
+  body :is(main:not(.live-timer-page, .live-page), .maple-sitebar, dialog) :is(button, select) {
+    min-width: 40px;
+  }
+  :where(main:not(.live-timer-page), dialog)
+    label:has(input:is([type='checkbox'], [type='radio'])) {
+    min-height: 40px;
+  }
+  :where(main:not(.live-timer-page)) a:not([class]) {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .site-footer a {
+    line-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }

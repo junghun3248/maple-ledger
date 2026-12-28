@@ -1,6 +1,8 @@
+import { CalendarDays } from 'lucide-react';
 import type { LedgerRecord } from '@/contracts/ledger/request';
 import { dateKey, total, delta, money, signed, compact } from './model';
 export function Calendar({
+  showSummary,
   records,
   month,
   selected,
@@ -9,6 +11,7 @@ export function Calendar({
   onEdit,
   onDelete,
 }: {
+  showSummary: boolean;
   records: LedgerRecord[];
   month: string;
   selected: string;
@@ -31,7 +34,10 @@ export function Calendar({
   return (
     <section id="hunt-calendar" className="panel calendar-panel">
       <div className="section-head">
-        <h2>수확 캘린더</h2>
+        <h2>
+          <CalendarDays size={19} aria-hidden="true" />
+          수확 캘린더
+        </h2>
         <button
           className="text-btn"
           onClick={() => {
@@ -53,21 +59,23 @@ export function Calendar({
           ›
         </button>
       </div>
-      <section className="month-summary">
-        <span>{day.getMonth() + 1}월 총 수입 메소</span>
-        <strong>{money(income)} 메소</strong>
-        <div>
-          <span>
-            메소 감소 합계 <b>{money(expense)}</b>
-          </span>
-          <span>
-            순증감 <b>{signed(total(rows, 'm'))}</b>
-          </span>
-          <span>
-            조각 순증감 <b>{signed(total(rows, 'f'))}개</b>
-          </span>
-        </div>
-      </section>
+      {showSummary && (
+        <section className="month-summary">
+          <span>{day.getMonth() + 1}월 총 수입 메소</span>
+          <strong>{money(income)} 메소</strong>
+          <div>
+            <span>
+              메소 감소 합계 <b>{money(expense)}</b>
+            </span>
+            <span>
+              순증감 <b>{signed(total(rows, 'm'))}</b>
+            </span>
+            <span>
+              조각 순증감 <b>{signed(total(rows, 'f'))}개</b>
+            </span>
+          </div>
+        </section>
+      )}
       <div className="weekdays">
         {['일', '월', '화', '수', '목', '금', '토'].map((s) => (
           <span key={s}>{s}</span>

@@ -21,6 +21,7 @@
   font-size: 13px;
 }
 .enh-form {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -187,6 +188,9 @@
 .enh-excluded small {
   color: var(--muted);
 }
+.enh-review .enh-days-title {
+  margin-top: 20px;
+}
 .enh-review h3 {
   margin: 0 0 8px;
   font-size: 16px;
@@ -260,9 +264,10 @@
   font-weight: 700;
   cursor: pointer;
 }
-.enh-tabs button[aria-selected='true'] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
+.income-page .enh-tabs button[aria-selected='true'] {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .enh-icon {
   display: inline-grid;
