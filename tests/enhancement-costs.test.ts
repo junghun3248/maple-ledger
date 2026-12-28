@@ -226,7 +226,8 @@ test('history endpoint validates input and never echoes the API key', async () =
   }
 });
 
-test('equipment levels come from equipped and preset items', async () => {
+test('equipment levels and icons come from equipped and preset items', async () => {
+  const icon = 'https://open.api.nexon.com/static/maplestory/item/icon/ABC';
   const original = globalThis.fetch;
   try {
     globalThis.fetch = async (url) => {
@@ -235,17 +236,24 @@ test('equipment levels come from equipped and preset items', async () => {
       assert.match(path, /character\/item-equipment\?ocid=a{32}/);
       return new Response(
         JSON.stringify({
-          item_equipment: [{ item_name: '무기', item_base_option: { base_equipment_level: 200 } }],
+          item_equipment: [
+            { item_name: '무기', item_icon: icon, item_base_option: { base_equipment_level: 200 } },
+          ],
           item_equipment_preset_2: [
-            { item_name: '모자', item_base_option: { base_equipment_level: 160 } },
+            {
+              item_name: '모자',
+              item_icon: 'https://evil.example/a.png',
+              item_base_option: { base_equipment_level: 160 },
+            },
           ],
         }),
       );
     };
-    const data: { rows?: unknown[]; cursor?: string; levels?: unknown } = await (
+    const data: { rows?: unknown[]; cursor?: string; levels?: unknown; icons?: unknown } = await (
       await enhancementLevels({ key: 'x'.repeat(40), characters: ['fixture'] })
     ).json();
     assert.deepEqual(data.levels, { 무기: 200, 모자: 160 });
+    assert.deepEqual(data.icons, { 무기: icon }, 'only Nexon image addresses are passed on');
   } finally {
     globalThis.fetch = original;
   }

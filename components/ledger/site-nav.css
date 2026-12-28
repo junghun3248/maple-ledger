@@ -47,6 +47,58 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+.nav-group {
+  position: relative;
+}
+.nav-group-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: 700 15px/1.45 var(--font-display);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nav-group-button:hover,
+.nav-group-button[aria-expanded='true'] {
+  background: var(--surface-3);
+}
+.nav-group-button[data-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.nav-group-list {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  min-width: 240px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+.nav-group-list[data-open='true'] {
+  display: grid;
+  gap: 2px;
+}
+.nav-group-title {
+  display: none;
+}
+.nav-group-list a span {
+  display: grid;
+}
+.nav-group-list small {
+  font: 400 12px/1.4 var(--font-body);
+  opacity: 0.75;
+}
 .maple-menu {
   display: none;
   background: var(--surface-3);
@@ -124,6 +176,28 @@
   .maple-sitebar nav a {
     min-height: 44px;
     box-sizing: border-box;
+  }
+  /* 좁은 화면에서는 묶음을 펼친 채로 모두 보여 준다. */
+  .nav-group-button {
+    display: none;
+  }
+  .nav-group .nav-group-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: static;
+    min-width: 0;
+    padding: 4px 0;
+    border: 0;
+    border-block: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .nav-group-title {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 6px 13px 0;
+    color: var(--muted);
+    font-size: 12px;
   }
   .boss-import-action {
     align-items: stretch;
@@ -266,16 +340,21 @@
   font-weight: 400;
   color: var(--muted);
 }
-/* 태블릿 폭에서는 아이콘·부제를 숨겨 한 줄에 맞춘다. */
-@media (min-width: 961px) and (max-width: 1080px) {
+/* 버튼 글자는 두 줄로 접지 않고, 자리가 모자라면 부제와 방문자 수부터 숨긴다. */
+.quick-add-button,
+.feedback-link {
+  white-space: nowrap;
+}
+@media (min-width: 961px) and (max-width: 1180px) {
   .maple-tagline,
-  .maple-sitebar nav a svg {
+  .visitor-count {
     display: none;
   }
-  .maple-sitebar nav a {
-    padding: 10px 9px;
-  }
-  .maple-sitebar-inner {
-    gap: 10px;
-  }
+}
+.maple-sitebar nav svg {
+  flex: none;
+}
+.nav-group-list small {
+  white-space: normal;
+  word-break: keep-all;
 }

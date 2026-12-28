@@ -1,17 +1,14 @@
 // 강화 이력을 평균과 비교하는 계산 테스트. 실제 API 응답은 쓰지 않고 합성 이력만 쓴다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { EnhancementRow } from '@/contracts/ledger/enhancement-schema';
-import { normalizeEnhancement } from '@/server/ledger/enhancement-history';
 import {
-  gradeLuck,
-  guessRestore,
-  itemLuck,
-  optionLuck,
-  starforceLuck,
-  type LuckSettings,
-} from '@/features/income/enhancement-luck';
-import { GRADE_UP, hitChance } from '@/features/potential/model';
+  enhancementResponseSchema,
+  type EnhancementRow,
+} from '@/contracts/ledger/enhancement-schema';
+import { normalizeEnhancement } from '@/server/ledger/enhancement-history';
+import { guessRestore, starforceLuck, type LuckSettings } from '@/features/income/enhancement-luck';
+import { cubeItems } from '@/features/income/cube-log';
+import { enhancementCost } from '@/features/income/enhancement-model';
 import { expectation, seededRandom, stepRate } from '@/features/starforce/model';
 
 const settings: LuckSettings = {
@@ -97,96 +94,86 @@ test('the restore star is read from the attempt after a destroy', () => {
   assert.equal(guessRestore([star(1, 18, 'keep'), star(0, 20, 'destroy')]), 18);
 });
 
-const reset = (i: number, grade: number, gradeAfter: number, more = {}) =>
-  ({
-    id: 'p' + i,
-    kind: 'potential',
-    item: '모자',
-    character: 'fixture',
-    at: at(i),
-    level: 200,
-    grade,
-    gradeAfter,
-    additional: false,
-    rolls: 1,
-    stack: 1,
-    miracle: false,
-    part: '모자',
-    options: [],
-    ...more,
-  }) as EnhancementRow;
-
-test('grade ups count the guarantee stack and average out to zero', () => {
-  // 보장 직전에서 시작해 한 번에 오르면 이득이 없다.
-  const [sure] = gradeLuck([reset(0, 3, 3, { stack: 106 }), reset(1, 3, 4)]);
-  assert.equal(sure.tries, 2);
-  assert.ok(Math.abs(sure.gain) < sure.spent * 0.02);
-  const [first] = gradeLuck([reset(0, 3, 4)]);
-  assert.ok(first.gain > first.spent * 50, 'one roll to legendary is a big gain');
-  const random = seededRandom(5);
-  const [p, limit] = GRADE_UP.potential[2];
-  let gain = 0;
-  let spent = 0;
-  for (let run = 0; run < 1500; run++) {
-    const rows: EnhancementRow[] = [];
-    for (let n = 1; ; n++) {
-      const up = n >= limit || random() < p;
-      rows.push(reset(n, 3, up ? 4 : 3, { stack: n }));
-      if (up) break;
-    }
-    const [g] = gradeLuck(rows);
-    gain += g.gain;
-    spent += g.spent;
-  }
-  assert.ok(Math.abs(gain / spent) < 0.06, String(gain / spent));
-});
-
-test('legendary rolls show the rarest result for the chosen stat', () => {
-  const rows = [
-    reset(0, 4, 4, { options: ['LUK +12%', 'LUK +9%', '올스탯 +6%'] }),
-    reset(1, 4, 4, { options: ['STR +12%', 'STR +12%', 'STR +12%'] }),
-  ];
-  const [luk] = optionLuck(rows, 'LUK');
-  assert.equal(luk.tries, 2);
-  assert.equal(luk.best?.name, 'LUK 27%');
-  assert.equal(
-    luk.best?.chance,
-    hitChance({ mode: 'potential', part: 'hat', level: 200 }, { main: 27 }),
-  );
-  assert.equal(optionLuck(rows, 'STR')[0].best?.name, 'STR 36%');
-  assert.equal(optionLuck([{ ...rows[0], part: '모르는 부위' }], 'LUK')[0].best, null);
-});
-
-test('results are grouped by item with the success rate of each star', () => {
-  const rows = [
-    star(0, 17, 'keep'),
-    star(1, 17, 'success'),
-    star(2, 18, 'destroy'),
-    star(3, 12, 'success', { item: '장갑' }),
-    reset(4, 3, 4),
-    reset(5, 4, 4),
-    reset(6, 4, 4, { item: '반지' }),
-  ];
-  const s = { ...settings, levels: { 모자: 200, 장갑: 200 } };
-  const stars = starforceLuck(rows, s);
-  const grades = gradeLuck(rows);
-  const items = itemLuck(stars, grades, optionLuck(rows, 'STR'));
-  assert.deepEqual(items.map((i) => i.item).sort(), ['모자', '반지', '장갑'].sort());
-  const hat = items.find((i) => i.item === '모자')!;
+test('each star keeps its own tries, destroys and chance', () => {
+  const rows = [star(0, 17, 'keep'), star(1, 17, 'success'), star(2, 18, 'destroy')];
+  const [hat] = starforceLuck(rows, settings);
   assert.deepEqual(
-    hat.star!.steps.map((x) => [x.star, x.tries, x.success, x.destroys]),
+    hat.steps.map((x) => [x.star, x.tries, x.success, x.destroys]),
     [
       [17, 2, 1, 0],
       [18, 1, 0, 1],
     ],
   );
   const chance = stepRate(17, { ...options, event: 'none' }).success;
-  assert.ok(Math.abs(hat.star!.steps[0].chance / 2 - chance) < 1e-12);
-  const stepSum = hat.star!.steps.reduce((sum, x) => sum + x.spent, 0);
-  assert.ok(Math.abs(stepSum - hat.star!.spent) < 1);
-  assert.equal(hat.gain, hat.star!.gain + hat.grades[0].gain);
-  assert.equal(hat.options.length, 1);
-  assert.equal(items.find((i) => i.item === '반지')!.gain, null, 'only legendary option rolls');
+  assert.ok(Math.abs(hat.steps[0].chance / 2 - chance) < 1e-12);
+  const stepSum = hat.steps.reduce((sum, x) => sum + x.spent, 0);
+  assert.ok(Math.abs(stepSum - hat.spent) < 1);
+});
+
+test('cube history keeps the cube name and is grouped by item', () => {
+  const cube = (id: string, more: object = {}) =>
+    normalizeEnhancement(
+      {
+        ...raw,
+        id,
+        date_create: `2026-11-10T10:00:0${id}+09:00`,
+        cube_type: '블랙 큐브',
+        item_level: 200,
+        item_equipment_part: '모자',
+        before_potential_option: [{ value: 'STR +9%', grade: '유니크' }],
+        after_potential_option: [
+          { value: 'STR +9%', grade: '유니크' },
+          { value: 'DEX +6%', grade: '에픽' },
+          { value: 'LUK +6%', grade: '에픽' },
+        ],
+        ...more,
+      },
+      'cube',
+    );
+  const legend = { after_potential_option: [{ value: 'STR +12%', grade: '레전드리' }] };
+  const additional = {
+    cube_type: '화이트 에디셔널 큐브',
+    before_additional_potential_option: [{ value: 'STR +1', grade: '레어' }],
+    after_additional_potential_option: [{ value: 'STR +2', grade: '레어' }],
+  };
+  const meso = normalizeEnhancement(
+    {
+      ...raw,
+      id: 'm',
+      target_item: '장갑',
+      item_level: 200,
+      potential_type: '잠재능력',
+      before_potential_option: [{ value: 'a', grade: '레전드리' }],
+      after_potential_option: Array.from({ length: 9 }, (_, i) => ({
+        value: `옵션${i}`,
+        grade: '레전드리',
+      })),
+    },
+    'potential',
+  );
+  const rows = [cube('1'), cube('2'), cube('3', legend), cube('4', additional), meso];
+  assert.ok(enhancementResponseSchema.safeParse({ rows, cursor: '' }).success);
+  const [hat, gloves] = cubeItems(rows);
+  assert.deepEqual(hat.cubes, [
+    { cube: '블랙 큐브', count: 3 },
+    { cube: '화이트 에디셔널 큐브', count: 1 },
+  ]);
+  assert.deepEqual(
+    [hat.item, hat.part, hat.total, hat.ups, hat.grade, hat.additionalGrade],
+    ['모자', '모자', 4, 1, 4, 1],
+  );
+  assert.deepEqual(
+    hat.uses.map((u) => u.up),
+    [false, true, false, false],
+    'newest first',
+  );
+  assert.deepEqual(gloves.cubes, [{ cube: '메소 재설정', count: 3 }]);
+  assert.deepEqual(gloves.uses[0].options[2], ['옵션6', '옵션7', '옵션8']);
+  assert.deepEqual(
+    rows.map((r) => enhancementCost(r, settings) === null),
+    [true, true, true, true, false],
+    'cubes cost no meso',
+  );
 });
 
 const raw = {
@@ -227,8 +214,6 @@ test('results are read from the history and unclear ones only leave the comparis
       item_level: 200,
       potential_type: '잠재능력',
       item_equipment_part: '모자',
-      upgrade_guarantee_count: 5,
-      miracle_time_flag: '미라클 타임 미적용',
       before_potential_option: [{ value: 'STR +9%', grade: '유니크' }],
       after_potential_option: [
         { value: 'STR +12%', grade: '레전드리' },
@@ -239,7 +224,7 @@ test('results are read from the history and unclear ones only leave the comparis
     'potential',
   );
   assert.deepEqual(
-    [potential.gradeAfter, potential.stack, potential.miracle, potential.options?.length],
-    [4, 5, false, 3],
+    [potential.gradeAfter, potential.part, potential.options?.length],
+    [4, '모자', 3],
   );
 });

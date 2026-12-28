@@ -9,7 +9,7 @@ import '@/components/ledger/ledger.css';
 import './income.css';
 import './asset.css';
 
-/** 강화 계산 메뉴의 "내 강화 결과" 탭. 수입·목표의 강화 비용 패널과 같은 것을 쓴다. */
+/** 강화 메뉴의 "내 강화 기록". 수입·목표의 패널과 같은 것을 쓴다. */
 export function EnhanceLogPage() {
   const { name, status, busy, failed, assets, load, save } = useAssetLedger();
   const [opened, setOpened] = useState(false);
@@ -17,8 +17,8 @@ export function EnhanceLogPage() {
     <div className="income-page">
       <main>
         <PageHeading
-          title="내 강화 결과"
-          description="스타포스와 잠재능력에 쓴 메소가 평균보다 이득인지 손해인지 확인해요."
+          title="내 강화 기록"
+          description="장비마다 어떤 큐브를 얼마나 썼는지, 스타포스는 어떻게 됐는지 확인해요."
         >
           <button disabled={busy} onClick={() => setOpened(true)}>
             {name ? `${name} · 기록장` : '기록장 열기'}

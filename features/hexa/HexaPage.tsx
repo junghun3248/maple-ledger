@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import { z } from 'zod';
+import { EnhanceTabs } from '@/components/ledger/EnhanceTabs';
 import { PageHeading } from '@/components/ledger/PageHeading';
 import { BookDialog } from '@/components/ledger/BookDialog';
 import { useAssetLedger } from '@/features/income/useAssetLedger';
@@ -266,6 +267,7 @@ export function HexaPage() {
           title="헥사 계산기"
           description="코어를 눌러 목표 레벨을 정하면 필요한 솔 에르다와 조각, 조각 메소를 알려줘요."
         />
+        <EnhanceTabs current="/hexa" />
         <section className="hexa-panel hexa-load">
           <form className="hexa-key" onSubmit={searchNickname}>
             <label>

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAIN_STATS } from './enhancement-luck';
+import { hexaIconPattern } from '@/contracts/hexa/schema';
 import { MVP_DISCOUNTS } from './enhancement-model';
 
 const MAX_LEVELS = 300;
@@ -8,9 +8,9 @@ const memorySchema = z.object({
   mvp: z.number().refine((v) => MVP_DISCOUNTS.includes(v)),
   pc: z.boolean(),
   levels: z.record(z.string(), z.number().refine(isLevel)),
-  // 평균과 비교할 때 쓴 주스탯과 같은 장비 가격. 예전 저장값에는 없다.
-  stat: z.enum(MAIN_STATS).optional(),
+  // 평균과 비교할 때 쓴 같은 장비 가격과 장비 그림 주소. 예전 저장값에는 없다.
   prices: z.record(z.string(), z.number().min(0)).optional(),
+  icons: z.record(z.string(), z.string().regex(hexaIconPattern)).optional(),
 });
 /** 강화 비용을 반영할 때 쓴 할인과 직접 입력한 장비 레벨 */
 export type EnhancementMemory = z.infer<typeof memorySchema>;
@@ -47,11 +47,20 @@ export function writeEnhancementMemory(
   const prices = Object.fromEntries(
     Object.entries({ ...saved?.prices, ...next.prices }).slice(-MAX_LEVELS),
   );
-  const { mvp, pc, stat = saved?.stat } = next;
+  const icons = Object.fromEntries(
+    Object.entries({ ...saved?.icons, ...next.icons }).slice(-MAX_LEVELS),
+  );
+  const { mvp, pc } = next;
   try {
     storage.setItem(
       memoryKey(book),
-      JSON.stringify({ mvp, pc, levels, stat, ...(Object.keys(prices).length && { prices }) }),
+      JSON.stringify({
+        mvp,
+        pc,
+        levels,
+        ...(Object.keys(prices).length && { prices }),
+        ...(Object.keys(icons).length && { icons }),
+      }),
     );
   } catch {}
 }

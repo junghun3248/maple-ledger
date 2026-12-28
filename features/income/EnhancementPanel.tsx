@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Star } from 'lucide-react';
+import { z } from 'zod';
 import {
   enhancementKinds,
   enhancementLevelResponseSchema,
@@ -18,9 +20,15 @@ import {
   mergeEnhancements,
   removeEnhancementDay,
 } from './enhancement-model';
-import { guessRestore, type MainStat } from './enhancement-luck';
-import { EnhancementLuck } from './EnhancementLuck';
-import { readEnhancementMemory, writeEnhancementMemory } from './enhancement-memory';
+import { CubeLog } from './CubeLog';
+import { CubeIcon, ItemIcon } from './EnhanceIcons';
+import { guessRestore } from './enhancement-luck';
+import { StarforceLog } from './StarforceLog';
+import {
+  readEnhancementMemory,
+  writeEnhancementMemory,
+  type EnhancementMemory,
+} from './enhancement-memory';
 import './enhancement.css';
 
 // 서버의 ENHANCEMENT_FROM과 같다. 비용표가 바뀐 날 이전 기록은 계산하지 않는다.
@@ -37,9 +45,11 @@ function daysBetween(from: string, to: string) {
   for (let d = from; d <= to && out.length <= MAX_DAYS; d = shiftDay(d, 1)) out.push(d);
   return out;
 }
+const kindLabels = { starforce: '스타포스', potential: '잠재능력', cube: '큐브' };
+const bossItemsSchema = z.array(z.object({ name: z.string(), icon: z.string() }));
 const mvpLabels = ['없음', '실버 3%', '골드 5%', '다이아 이상 10%'];
 
-/** 넥슨 스타포스·잠재능력 재설정 이력으로 쓴 메소를 계산해 기록에서 뺀다. */
+/** 넥슨 스타포스·큐브 이력을 장비별로 보여 주고, 쓴 메소를 계산해 기록에서 뺀다. */
 export function EnhancementPanel({
   book,
   assets,
@@ -71,7 +81,10 @@ export function EnhancementPanel({
   // 평균과 비교할 때만 쓰는 조건
   const [restoreTo, setRestoreTo] = useState(12);
   const [prices, setPrices] = useState<Record<string, number>>(memory?.prices || {});
-  const [stat, setStat] = useState<MainStat>(memory?.stat ?? 'STR');
+  // 장비 이름별 그림: 장착 장비에서 찾은 것(기억함)과 사이트에 있는 보스 장비 그림
+  const [icons, setIcons] = useState<Record<string, string>>(memory?.icons || {});
+  const [bossIcons, setBossIcons] = useState<Record<string, string>>({});
+  const [tab, setTab] = useState<'starforce' | 'cube'>('cube');
   const [applied, setApplied] = useState(false);
   const [working, setWorking] = useState(false);
   // 이력 불러오기 진행률: 날짜×종류 단계 + 장비 레벨 확인 1단계
@@ -87,6 +100,14 @@ export function EnhancementPanel({
         setKey(localStorage.getItem(NEXON_KEY_STORAGE) || '');
       } catch {}
     }, 0);
+    fetch('/boss-items.json')
+      .then((response) => response.json())
+      .then((data) => {
+        const items = bossItemsSchema.parse(data);
+        if (mounted.current)
+          setBossIcons(Object.fromEntries(items.map(({ name, icon }) => [name, icon])));
+      })
+      .catch(() => {});
     return () => {
       mounted.current = false;
       clearTimeout(timer);
@@ -94,12 +115,15 @@ export function EnhancementPanel({
   }, []);
 
   const settings = { levels, mvp, pc, huntIncluded };
-  const costs = (rows || []).map((row) => enhancementCost(row, settings));
+  const itemIcons = { ...bossIcons, ...icons };
+  // 큐브 아이템은 메소가 들지 않아 비용 계산에서 뺀다.
+  const paid = (rows || []).filter((r) => r.kind !== 'cube');
+  const costs = paid.map((row) => enhancementCost(row, settings));
   const total = costs.reduce<number>((s, c) => s + (c ?? 0), 0);
   const counted = costs.filter((c) => c !== null).length;
   const missingItems = [
     ...new Set(
-      (rows || [])
+      paid
         .filter((r) => r.kind === 'starforce' && !r.excluded && !found[r.item])
         .map((r) => r.item),
     ),
@@ -107,7 +131,7 @@ export function EnhancementPanel({
   const saved = enhancementDays(assets.expenses);
   // 빠진 이유를 묶어서 보여 준다. 이유에 넥슨이 돌려준 값이 들어 있어 원인을 바로 알 수 있다.
   const excludedGroups = [
-    ...(rows || [])
+    ...paid
       .reduce((map, r, i) => {
         if (costs[i] !== null) return map;
         const reason =
@@ -147,7 +171,7 @@ export function EnhancementPanel({
         for (const kind of enhancementKinds) {
           let cursor = '';
           const seen = new Set<string>();
-          const label = `${date.slice(5).replace('-', '.')} ${kind === 'starforce' ? '스타포스' : '잠재능력'}`;
+          const label = `${date.slice(5).replace('-', '.')} ${kindLabels[kind]}`;
           setProgress({ done, total, label: `${label} 확인 중 · ${all.length}건 찾음` });
           do {
             if (!mounted.current) return;
@@ -164,15 +188,13 @@ export function EnhancementPanel({
           } while (cursor);
           done++;
         }
-      setProgress({ done, total, label: `장비 레벨 확인 중 · ${all.length}건 찾음` });
+      setProgress({ done, total, label: `장비 정보 확인 중 · ${all.length}건 찾음` });
       if (remember)
         try {
           localStorage.setItem(NEXON_KEY_STORAGE, apiKey);
         } catch {}
-      // 스타포스 장비 레벨은 현재 장착 장비에서 자동으로 찾는다. 못 찾은 장비만 직접 입력한다.
-      const characters = [
-        ...new Set(all.filter((r) => r.kind === 'starforce').map((r) => r.character)),
-      ].slice(0, 10);
+      // 장비 그림과 스타포스 장비 레벨은 현재 장착 장비에서 자동으로 찾는다. 못 찾은 장비만 직접 입력한다.
+      const characters = [...new Set(all.map((r) => r.character))].filter(Boolean).slice(0, 10);
       if (characters.length) {
         try {
           const result = enhancementLevelResponseSchema.parse(
@@ -182,6 +204,8 @@ export function EnhancementPanel({
             setFound(result.levels);
             // 직접 적거나 기억한 레벨보다 지금 장비에서 찾은 레벨이 정확하다.
             setLevels((old) => ({ ...old, ...result.levels }));
+            setIcons((old) => ({ ...old, ...result.icons }));
+            rememberView({ prices, icons: result.icons });
           }
         } catch {}
       }
@@ -190,11 +214,8 @@ export function EnhancementPanel({
       setRows(all);
       setApplied(false);
       setRestoreTo(guessRestore(all));
-      setMessage(
-        all.length
-          ? `${all.length}건을 찾았어요. 아래에서 결과를 확인해 주세요.`
-          : '이 기간에 강화 이력이 없어요.',
-      );
+      setTab(all.some((r) => r.kind !== 'starforce') ? 'cube' : 'starforce');
+      setMessage(all.length ? `${all.length}건을 찾았어요.` : '이 기간에 강화 이력이 없어요.');
     } catch (e) {
       if (mounted.current) setMessage(errorMessage(e));
     } finally {
@@ -205,8 +226,8 @@ export function EnhancementPanel({
     }
   }
 
-  /** 비교에만 쓰는 값은 기록에 반영하지 않아도 기억한다. 할인·레벨은 지난번에 반영한 값을 지킨다. */
-  function rememberLuck(next: { stat: MainStat; prices: Record<string, number> }) {
+  /** 화면에만 쓰는 값은 기록에 반영하지 않아도 기억한다. 할인·레벨은 지난번에 반영한 값을 지킨다. */
+  function rememberView(next: Pick<EnhancementMemory, 'prices' | 'icons'>) {
     if (!book) return;
     const kept = memory ?? { mvp: 0, pc: false, levels: {} };
     writeEnhancementMemory(localStorage, book, { ...kept, ...next }, found);
@@ -216,13 +237,13 @@ export function EnhancementPanel({
     if (working || disabled || !rows) return;
     setWorking(true);
     try {
-      const result = await mergeEnhancements(assets, rows, settings);
+      const result = await mergeEnhancements(assets, paid, settings);
       if (result.added && !(await save(result.finance))) {
         setMessage('저장하지 못했어요. 위의 기록장 상태를 확인한 뒤 다시 시도해 주세요.');
         return;
       }
       if (book) {
-        writeEnhancementMemory(localStorage, book, { mvp, pc, levels, stat, prices }, found);
+        writeEnhancementMemory(localStorage, book, { mvp, pc, levels, prices, icons }, found);
         setMemory(readEnhancementMemory(localStorage, book));
       }
       // 평균과 비교한 결과는 계속 볼 수 있게 이력을 남겨 둔다.
@@ -252,11 +273,10 @@ export function EnhancementPanel({
 
   return (
     <section className="enh-panel">
-      <h2>강화 비용</h2>
+      <h2>스타포스·큐브 내역</h2>
       <p className="enh-note">
-        넥슨 API 키로 스타포스와 잠재능력·에디셔널 메소 재설정 이력을 읽어 쓴 메소를 계산하고, 수입
-        기록과 목표 진행률에서 빼요. 평균보다 이득인지 손해인지도 보여 줘요. 실제 차감액이 아닌
-        추정값이며 {FROM} 이후 이력만 계산해요.
+        넥슨 API 키로 스타포스와 큐브 이력을 불러와 장비별로 보여 줘요. 쓴 메소는 수입 기록과 목표
+        진행률에서 뺄 수 있어요. 메소는 추정값이며 {FROM} 이후 이력만 불러와요.
       </p>
       <fieldset disabled={working || disabled} className="enh-form">
         <label>
@@ -312,6 +332,40 @@ export function EnhancementPanel({
 
       {rows && rows.length > 0 && (
         <div className="enh-review">
+          <div className="enh-tabs" role="tablist" aria-label="강화 종류">
+            {(['cube', 'starforce'] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                role="tab"
+                aria-selected={tab === kind}
+                onClick={() => setTab(kind)}
+              >
+                {kind === 'cube' ? (
+                  <CubeIcon cube="블랙" size={20} />
+                ) : (
+                  <Star size={18} aria-hidden />
+                )}
+                {kind === 'cube' ? '큐브' : '스타포스'}
+              </button>
+            ))}
+          </div>
+          {tab === 'cube' ? (
+            <CubeLog rows={rows} icons={itemIcons} />
+          ) : (
+            <StarforceLog
+              rows={rows}
+              icons={itemIcons}
+              settings={{ ...settings, restoreTo, prices }}
+              onRestoreTo={setRestoreTo}
+              onPrice={(item, meso) => {
+                const next = { ...prices, [item]: meso };
+                setPrices(next);
+                rememberView({ prices: next });
+              }}
+            />
+          )}
+          <h3 className="enh-days-title">기록에 반영할 메소</h3>
           <fieldset disabled={working || disabled} className="enh-form">
             <label>
               MVP 할인
@@ -336,7 +390,7 @@ export function EnhancementPanel({
               사냥 전후 메소에 이미 포함됨 (중복으로 빼지 않음)
             </label>
           </fieldset>
-          {memory && (
+          {memory && (memory.mvp > 0 || memory.pc || Object.keys(memory.levels).length > 0) && (
             <p className="enh-note">
               지난번 할인과 직접 적은 장비 레벨을 불러왔어요. 할인이 바뀌었으면 고쳐 주세요.
             </p>
@@ -359,29 +413,13 @@ export function EnhancementPanel({
               ))}
             </div>
           )}
-          <EnhancementLuck
-            rows={rows}
-            settings={{ ...settings, restoreTo, prices }}
-            onRestoreTo={setRestoreTo}
-            onPrice={(item, meso) => {
-              const next = { ...prices, [item]: meso };
-              setPrices(next);
-              rememberLuck({ stat, prices: next });
-            }}
-            stat={stat}
-            onStat={(next) => {
-              setStat(next);
-              rememberLuck({ stat: next, prices });
-            }}
-          />
-          <h3>기록에 반영할 강화 비용</h3>
           <p className="enh-total">
             <strong>−{money(String(total))} 메소</strong>
             <span>
-              계산 {counted}건 · 제외 {rows.length - counted}건
+              계산 {counted}건 · 제외 {paid.length - counted}건
             </span>
           </p>
-          {counted < rows.length && (
+          {counted < paid.length && (
             <details>
               <summary>계산에서 빠진 이력 (이유별)</summary>
               <ul className="enh-excluded">
@@ -445,6 +483,7 @@ export function EnhancementPanel({
               <ul className="enh-day-items">
                 {day.items.map((it) => (
                   <li key={it.character + it.item}>
+                    <ItemIcon src={itemIcons[it.item]} small />
                     <span>
                       {it.item}
                       <small>{[it.character, ...it.work].filter(Boolean).join(' · ')}</small>

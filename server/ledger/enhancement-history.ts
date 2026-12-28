@@ -1,15 +1,17 @@
 import { z } from 'zod';
+import { hexaIconPattern } from '@/contracts/hexa/schema';
 import {
   enhancementLevelQuerySchema,
   enhancementQuerySchema,
   enhancementResponseSchema,
+  type enhancementKinds,
   type EnhancementRow,
 } from '@/contracts/ledger/enhancement-schema';
 import { koreaDate } from '@/lib/ledger/korea-date';
 import { NexonError, nexonReader } from './nexon-client';
 import { json } from './response';
 
-// 넥슨 확률형 이력 API(history/starforce, history/potential)를 비용 계산용 행으로 정규화한다.
+// 넥슨 확률형 이력 API(history/starforce, history/potential, history/cube)를 화면과 비용 계산용 행으로 정규화한다.
 // Codex의 강화 이력 지출 작업(2026-11-11)을 옮겨 왔다.
 export const ENHANCEMENT_FROM = '2026-10-22';
 
@@ -104,8 +106,8 @@ function readStarResult(
 }
 
 const optionList = z.array(z.object({ value: z.string(), grade: z.string() }).passthrough()).max(9);
-/** 평균과 비교하는 데 필요한 재설정 결과(등급 상승, 보장 횟수, 나온 옵션)를 채운다. */
-function readPotentialResult(r: z.infer<typeof rawRow>, row: EnhancementRow, after: unknown) {
+/** 재설정 결과(등급, 나온 옵션, 부위)를 채운다. */
+function readPotentialResult(row: EnhancementRow, after: unknown) {
   const options = optionList.safeParse(after);
   if (!options.success || !row.grade) return;
   const reached = options.data.map((o) => grades.indexOf(o.grade.replace(/\s/g, '')) + 1);
@@ -114,11 +116,27 @@ function readPotentialResult(r: z.infer<typeof rawRow>, row: EnhancementRow, aft
   if (best !== row.grade && best !== row.grade + 1) return;
   row.gradeAfter = best;
   row.options = options.data.map((o) => o.value.slice(0, 80));
-  const stack = r.upgrade_guarantee_count;
-  if (typeof stack === 'number' && Number.isInteger(stack) && stack >= 0 && stack <= 1000)
-    row.stack = stack;
-  row.miracle = flagOf(r.miracle_time_flag) === 'on';
+}
+const readPart = (r: z.infer<typeof rawRow>, row: EnhancementRow) => {
   if (typeof r.item_equipment_part === 'string') row.part = r.item_equipment_part.slice(0, 40);
+};
+
+const gradedList = z.array(z.object({ grade: z.string() }).passthrough());
+const gradeOf = (list: unknown) => {
+  const first = gradedList.safeParse(list).data?.[0]?.grade;
+  return first ? grades.indexOf(first.replace(/\s/g, '')) + 1 : 0;
+};
+/** 큐브 아이템 사용 이력. 메소가 들지 않아 비용 계산에는 쓰지 않는다. */
+function normalizeCube(r: z.infer<typeof rawRow>, row: EnhancementRow) {
+  row.cube = String(r.cube_type || '큐브').slice(0, 60);
+  row.additional = row.cube.includes('에디셔널');
+  row.rolls = 1;
+  const [before, after] = row.additional
+    ? [r.before_additional_potential_option, r.after_additional_potential_option]
+    : [r.before_potential_option, r.after_potential_option];
+  row.grade = gradeOf(before) || undefined;
+  readPart(r, row);
+  readPotentialResult(row, after);
 }
 
 function normalizePotential(r: z.infer<typeof rawRow>, row: EnhancementRow) {
@@ -145,7 +163,8 @@ function normalizePotential(r: z.infer<typeof rawRow>, row: EnhancementRow) {
   else if (lines >= 1 && lines <= 3) row.rolls = 1;
   else if (lines === 6 || lines === 9) row.rolls = lines / 3;
   else row.excluded = `재설정 결과 옵션 수 확인 불가 · ${lines}줄`;
-  if (!row.excluded) readPotentialResult(r, row, after.success ? after.data : null);
+  readPart(r, row);
+  if (!row.excluded) readPotentialResult(row, after.success ? after.data : null);
 }
 
 function normalizeStarforce(r: z.infer<typeof rawRow>, row: EnhancementRow) {
@@ -192,7 +211,7 @@ function normalizeStarforce(r: z.infer<typeof rawRow>, row: EnhancementRow) {
 
 export function normalizeEnhancement(
   value: unknown,
-  kind: 'starforce' | 'potential',
+  kind: (typeof enhancementKinds)[number],
 ): EnhancementRow {
   const r = rawRow.parse(value);
   const row: EnhancementRow = {
@@ -203,6 +222,7 @@ export function normalizeEnhancement(
     kind,
   };
   if (kind === 'potential') normalizePotential(r, row);
+  else if (kind === 'cube') normalizeCube(r, row);
   else normalizeStarforce(r, row);
   return row;
 }
@@ -247,6 +267,7 @@ export async function enhancementHistory(body: unknown) {
 const equipmentSchema = z
   .object({
     item_name: z.string(),
+    item_icon: z.string().nullish(),
     item_base_option: z.object({ base_equipment_level: z.number().int() }).nullish(),
   })
   .passthrough();
@@ -254,12 +275,13 @@ const equipmentResponse = z
   .object({ item_equipment: z.array(equipmentSchema).nullish() })
   .catchall(z.unknown());
 
-/** 캐릭터의 현재 장착·프리셋 장비에서 아이템 이름별 레벨을 찾는다. 찾지 못한 장비는 화면에서 직접 입력한다. */
+/** 캐릭터의 현재 장착·프리셋 장비에서 아이템 이름별 레벨과 그림을 찾는다. 찾지 못한 장비는 화면에서 직접 입력한다. */
 export async function enhancementLevels(body: unknown) {
   const parsed = enhancementLevelQuerySchema.safeParse(body);
   if (!parsed.success) return json({ error: 'API 키와 캐릭터를 확인해 주세요.' }, 400);
   const read = nexonReader(parsed.data.key);
   const levels: Record<string, number> = {};
+  const icons: Record<string, string> = {};
   try {
     for (const name of new Set(parsed.data.characters)) {
       const id = z
@@ -280,10 +302,12 @@ export async function enhancementLevels(body: unknown) {
           const level = item.item_base_option?.base_equipment_level;
           if (level && level >= 1 && level <= 250 && !levels[item.item_name])
             levels[item.item_name] = level;
+          if (item.item_icon && hexaIconPattern.test(item.item_icon))
+            icons[item.item_name] ??= item.item_icon;
         }
       }
     }
-    return json({ levels });
+    return json({ levels, icons });
   } catch (e) {
     return failure(e);
   }
