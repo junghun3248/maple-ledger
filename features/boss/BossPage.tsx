@@ -18,6 +18,7 @@ import { SchedulerDialog } from './SchedulerDialog';
 import { RosterDialog, AddBossDialog } from './RosterDialog';
 import { RunDialog } from './RunDialog';
 import { UnsoldDialog } from './UnsoldDialog';
+import { BossRecoveryDialog } from './BossRecoveryDialog';
 import { applyPrices, countUnsold } from './unsold';
 import { crystalIfAllCleared, dateKey, weekKey, money, sumRuns, summarizeRuns } from './model';
 
@@ -142,6 +143,15 @@ export function BossPage({
               >
                 새로고침
               </button>
+              {book.state.characters.some((c) => c.nexonId) && (
+                <button
+                  className="quiet"
+                  disabled={sync.syncing || book.busy}
+                  onClick={() => setDialog('recovery')}
+                >
+                  지난 기록 찾기
+                </button>
+              )}
             </>
           ) : (
             !!book.state.characters.some((c) => c.nexonId) && (
@@ -430,6 +440,9 @@ export function BossPage({
           }}
           onClose={close}
         />
+      )}
+      {dialog === 'recovery' && (
+        <BossRecoveryDialog book={book} catalog={catalog} onClose={close} />
       )}
       {dialog === 'unsold' && (
         <UnsoldDialog

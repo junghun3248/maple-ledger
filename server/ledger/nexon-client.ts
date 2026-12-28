@@ -1,9 +1,11 @@
 import { z } from 'zod';
 export class NexonError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  code: string;
+  constructor(message: string, status: number, code = '') {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -43,6 +45,7 @@ export function nexonReader(key: string) {
           : messages[code] ||
               '넥슨 캐릭터 조회에 실패했어요. 키 권한과 캐릭터 접속 여부를 확인해 주세요.',
         response.status === 429 ? 429 : 400,
+        code,
       );
     }
     throw new NexonError('넥슨 조회를 다시 시도해 주세요.', 502);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SCHEDULER_HISTORY_DAYS, schedulerDateSchema } from '@/contracts/boss/nexon';
 import { characterImageSchema } from '@/contracts/boss/schema';
 import {
   hexaIconPattern,
@@ -6,6 +7,7 @@ import {
   hexaSearchResponseSchema,
   type HexaResponse,
 } from '@/contracts/hexa/schema';
+import { koreaDate } from '@/lib/ledger/korea-date';
 import { NexonError, nexonReader } from './nexon-client';
 const ocidSchema = z.string().regex(/^\w{16,128}$/);
 const validOcid = (id: unknown): id is string => ocidSchema.safeParse(id).success;
@@ -66,6 +68,35 @@ function scheduler(input: unknown) {
       order: b.list_order_no,
     })),
   };
+}
+/** 어제부터 14일 전까지만 지난 날짜로 받는다. */
+function isPastSchedulerDate(value: unknown): value is string {
+  const parsed = schedulerDateSchema.safeParse(value);
+  if (!parsed.success) return false;
+  const oldest = koreaDate(Date.now() - SCHEDULER_HISTORY_DAYS * 86400000);
+  return parsed.data >= oldest && parsed.data < koreaDate();
+}
+
+/**
+ * 지난 날짜의 스케줄러 상태. 그날 접속하지 않은 캐릭터는 결과가 없을 수 있어 빈 목록으로 돌려준다.
+ * 응답 날짜가 요청과 다르면 다른 주의 클리어를 섞지 않도록 쓰지 않는다.
+ */
+async function pastScheduler(read: Reader, ocid: string, date: string) {
+  const none = { ocid, date, bosses: [] };
+  try {
+    const data = await read(
+      'scheduler/character-state?ocid=' + encodeURIComponent(ocid) + '&date=' + date,
+    );
+    const head = z
+      .object({ date: z.string().nullish(), boss_contents: z.array(z.unknown()).nullish() })
+      .parse(data);
+    if (!head.boss_contents?.length || head.date?.slice(0, 10) !== date) return none;
+    return { ocid, date, bosses: scheduler(data).bosses };
+  } catch (e) {
+    // OPENAPI00009: 그 날짜에 준비된 데이터가 없음
+    if (e instanceof NexonError && e.code === 'OPENAPI00009') return none;
+    throw e;
+  }
 }
 const hexaMatrixSchema = z.object({
   character_hexa_core_equipment: z
@@ -198,6 +229,12 @@ export async function nexonAction(input: unknown) {
         new Set(body.ocids).size !== body.ocids.length
       )
         return json({ error: '캐릭터는 한 요청에 1~8명까지 조회할 수 있어요.' }, 400);
+      const pastDate = body.date;
+      if (
+        pastDate !== undefined &&
+        (body.action !== 'nexon-schedulers' || !isPastSchedulerDate(pastDate))
+      )
+        return json({ error: '지난 기록은 어제부터 14일 전까지만 조회할 수 있어요.' }, 400);
       const results = await Promise.all(
         body.ocids.map(async (ocid: string) => {
           try {
@@ -209,6 +246,7 @@ export async function nexonAction(input: unknown) {
                 ? { ocid, error: '전투력 정보가 없어요.' }
                 : { ocid, combatPower: power };
             }
+            if (pastDate !== undefined) return await pastScheduler(read, ocid, pastDate);
             const query = '?ocid=' + encodeURIComponent(ocid);
             // 자동 동기화는 클리어 상태만 필요하므로 이미지 조회를 생략해 호출 수를 절반으로 줄인다.
             const schedule = scheduler(await read('scheduler/character-state' + query));

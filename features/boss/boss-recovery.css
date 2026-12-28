@@ -1,0 +1,113 @@
+/* 지난 2주 보스 기록 찾기 창 */
+.boss-dashboard dialog.recovery {
+  width: min(620px, 94vw);
+  padding-bottom: 0;
+  font-size: 13px;
+}
+.recovery > :last-child {
+  margin-bottom: 24px;
+}
+.recovery .recovery-note,
+.recovery .recovery-guide {
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.recovery .recovery-guide {
+  margin: 0 0 16px;
+  padding-left: 18px;
+}
+.recovery .recovery-progress {
+  color: var(--text-2);
+}
+.recovery .recovery-progress progress {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  accent-color: var(--accent);
+}
+.recovery small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.recovery section {
+  margin-top: 18px;
+}
+.boss-dashboard dialog.recovery section label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.boss-dashboard dialog.recovery input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.boss-dashboard dialog.recovery section .recovery-cycle {
+  padding: 0 12px;
+}
+.recovery h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.recovery .recovery-rows {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.recovery .recovery-rows label {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.recovery .recovery-rows label > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.recovery .recovery-rows small {
+  display: block;
+}
+.recovery .recovery-share {
+  text-align: right;
+  white-space: nowrap;
+}
+.recovery .recovery-failed,
+.recovery .recovery-kept {
+  margin-top: 16px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.recovery .recovery-failed ul,
+.recovery .recovery-kept ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.recovery .recovery-foot {
+  position: sticky;
+  bottom: 0;
+  margin: 18px -26px 0;
+  padding: 12px 26px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.boss-dashboard dialog.recovery .recovery-foot .primary {
+  width: 100%;
+  margin: 0;
+}
+.recovery-foot .primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .recovery .recovery-foot {
+    margin-inline: -18px;
+    padding-inline: 18px;
+  }
+}
