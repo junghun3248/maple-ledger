@@ -26,7 +26,7 @@ const destinations = [
   { path: '/boss', name: '보스 정산', icon: Swords },
   { path: '/income', name: '수입·목표', icon: ChartNoAxesCombined },
   { path: '/hexa', name: '헥사', icon: Hexagon },
-  { path: '/starforce', name: '스타포스', icon: Star },
+  { path: '/starforce', name: '강화 계산', icon: Star },
 ] as const;
 export function Navigation() {
   const pathname = usePathname(),
@@ -51,7 +51,9 @@ export function Navigation() {
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
-  const current = destinations.find((d) => d.path === pathname);
+  // 잠재능력 계산은 강화 계산 메뉴 안의 탭이다.
+  const active = pathname === '/potential' ? '/starforce' : pathname;
+  const current = destinations.find((d) => d.path === active);
   return (
     <div className="maple-sitebar" ref={root}>
       <div className="maple-sitebar-inner">
@@ -73,7 +75,7 @@ export function Navigation() {
         </button>
         <nav id="maple-destinations" aria-label="페이지 메뉴" data-open={open}>
           {destinations.map(({ path, name, icon: Icon }) => (
-            <a key={path} href={path} aria-current={pathname === path ? 'page' : undefined}>
+            <a key={path} href={path} aria-current={active === path ? 'page' : undefined}>
               <Icon size={17} aria-hidden />
               {name}
             </a>

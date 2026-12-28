@@ -5,6 +5,7 @@
 - `income/`: 사냥·보스 누적 수입 그래프와 목표 ([구성](income/README.md))
 - `hexa/`: 헥사 계산기. 코어 비용표(`costs.ts`), 필요 재료·도달 레벨 계산(`model.ts`), HEXA 매트릭스 판(`HexaBoard.tsx`), 화면(`HexaPage.tsx`)
 - `starforce/`: 스타포스 기대 비용 계산기. 확률·1회 비용·파괴 복구·기댓값과 시뮬레이션(`model.ts`), 화면과 목표 등록(`StarforcePage.tsx`)
+- `potential/`: 잠재능력·에디셔널 재설정 기대 비용 계산기. 공식 확률 표(`pools.json`), 확률·기댓값 계산(`model.ts`), 화면과 목표 등록(`PotentialPage.tsx`). [근거와 계산](../docs/potential-calculator.md)
 - `feedback/`: 건의·제보 게시판 화면과 운영자 답글·삭제
 - `privacy/`: 개인정보 안내 글. 저장 항목이나 보관 기간이 바뀌면 함께 고친다.
 - `hunting/`: 사냥 기록 화면, 직전 기록 이어 쓰기와 확인이 필요한 숫자 판단(`model.ts`), 기록 입력, 사냥 전·후 스크린샷 입력(`ScreenshotReader.tsx`, 파일·끌어 놓기·Ctrl+V)과 찍는 법 안내(`CaptureGuide.tsx`), 여러 장 한꺼번에 등록(`BatchDialog.tsx`)과 사진 시각·짝짓기 규칙(`batch-model.ts`), 사진 한 장 읽기(`batch-photo.ts`), 스크린샷 폴더 연결(`FolderWatch.tsx` 화면, `useScreenshotFolder.ts` 감지, `folder-model.ts` 새 사진 판단, `folder-store.ts` IndexedDB), 캘린더, 월 합계, 사냥 기록 동기화

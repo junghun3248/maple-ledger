@@ -1,0 +1,20 @@
+.enhance-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.enhance-tabs a {
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.enhance-tabs a[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}

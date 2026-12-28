@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/income',
     '/hexa',
     '/starforce',
+    '/potential',
     '/feedback',
     '/privacy',
   ].map((path) => ({

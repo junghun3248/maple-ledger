@@ -1,0 +1,36 @@
+/* 잠재능력 기대 비용. 카드·버튼·표는 starforce.css를 함께 쓴다. */
+.pt-targets {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.pt-targets label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.pt-targets label[data-on='true'] {
+  border-color: var(--accent);
+}
+.pt-targets select {
+  width: 140px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.potential-page .pt-table tbody tr {
+  cursor: default;
+}
+.potential-page .pt-table tbody tr:hover {
+  background: none;
+}
+.potential-page .starforce-note a {
+  text-decoration: underline;
+}

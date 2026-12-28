@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeading } from '@/components/ledger/PageHeading';
 import { BookDialog } from '@/components/ledger/BookDialog';
+import { EnhanceTabs } from '@/components/ledger/EnhanceTabs';
 import { useAssetLedger } from '@/features/income/useAssetLedger';
 import { MVP_DISCOUNTS } from '@/features/income/enhancement-model';
 import { koreaDate } from '@/lib/ledger/korea-date';
@@ -265,6 +266,7 @@ export function StarforcePage() {
         description="시작 별에서 각 별까지 평균 몇 메소가 드는지, 파괴는 몇 번쯤 나는지 계산해요. 표에서 목표 별을 눌러 목표 금액으로 등록할 수 있어요."
       />
 
+      <EnhanceTabs current="/starforce" />
       <div className="starforce-layout">
         <section className="starforce-card" aria-labelledby="sf-setup">
           <h2 id="sf-setup">장비</h2>
