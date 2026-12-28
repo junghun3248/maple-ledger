@@ -1,6 +1,6 @@
 # 기능별 화면
 
-- `boss/`: 캐릭터 모아보기, API 일괄 가져오기, 클리어 자동 동기화(`auto-sync.ts`, `useBossSync.ts`), 보스 구성, 드롭 선택, 수익 계산, 기록장 동기화
+- `boss/`: 캐릭터 모아보기, API 일괄 가져오기, 클리어 자동 동기화(`auto-sync.ts`, `useBossSync.ts`), 보스 구성, 드롭 선택, 판매가 없는 물욕템 한꺼번에 입력(`UnsoldDialog.tsx`, `unsold.ts`), 수익 계산, 기록장 동기화
 - `dashboard/`: 홈 대시보드 요약과 최근 활동
 - `income/`: 사냥·보스 누적 수입 그래프와 목표 ([구성](income/README.md))
 - `hexa/`: 헥사 계산기. 코어 비용표(`costs.ts`), 필요 재료·도달 레벨 계산(`model.ts`), HEXA 매트릭스 판(`HexaBoard.tsx`), 화면(`HexaPage.tsx`)

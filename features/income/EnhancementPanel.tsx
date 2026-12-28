@@ -18,6 +18,7 @@ import {
   mergeEnhancements,
   removeEnhancementDay,
 } from './enhancement-model';
+import { readEnhancementMemory, writeEnhancementMemory } from './enhancement-memory';
 import './enhancement.css';
 
 // 서버의 ENHANCEMENT_FROM과 같다. 비용표가 바뀐 날 이전 기록은 계산하지 않는다.
@@ -38,10 +39,13 @@ const mvpLabels = ['없음', '실버 3%', '골드 5%', '다이아 이상 10%'];
 
 /** 넥슨 스타포스·잠재능력 재설정 이력으로 쓴 메소를 계산해 기록에서 뺀다. */
 export function EnhancementPanel({
+  book,
   assets,
   disabled,
   save,
 }: {
+  /** 열린 기록장 이름. 할인과 장비 레벨을 기록장마다 기억한다. */
+  book: string | null;
   assets: AssetSettings;
   disabled: boolean;
   save: (next: AssetSettings) => Promise<boolean>;
@@ -52,11 +56,15 @@ export function EnhancementPanel({
   const [from, setFrom] = useState(() => [FROM, shiftDay(today, -6)].sort()[1]);
   const [to, setTo] = useState(today);
   const [rows, setRows] = useState<EnhancementRow[] | null>(null);
-  const [levels, setLevels] = useState<Record<string, number>>({});
+  // 지난번에 반영한 조건. 기록장이 바뀌면 패널이 새로 만들어져 다시 읽는다.
+  const [memory, setMemory] = useState(() =>
+    book ? readEnhancementMemory(localStorage, book) : null,
+  );
+  const [levels, setLevels] = useState<Record<string, number>>(memory?.levels || {});
   // 장착 장비에서 자동으로 찾은 레벨. 직접 입력하는 동안 입력란이 사라지지 않도록 따로 둔다.
   const [found, setFound] = useState<Record<string, number>>({});
-  const [mvp, setMvp] = useState(0);
-  const [pc, setPc] = useState(false);
+  const [mvp, setMvp] = useState(memory?.mvp ?? 0);
+  const [pc, setPc] = useState(memory?.pc ?? false);
   const [huntIncluded, setHuntIncluded] = useState(false);
   const [working, setWorking] = useState(false);
   // 이력 불러오기 진행률: 날짜×종류 단계 + 장비 레벨 확인 1단계
@@ -165,7 +173,8 @@ export function EnhancementPanel({
           );
           if (mounted.current) {
             setFound(result.levels);
-            setLevels((old) => ({ ...result.levels, ...old }));
+            // 직접 적거나 기억한 레벨보다 지금 장비에서 찾은 레벨이 정확하다.
+            setLevels((old) => ({ ...old, ...result.levels }));
           }
         } catch {}
       }
@@ -195,6 +204,10 @@ export function EnhancementPanel({
       if (result.added && !(await save(result.finance))) {
         setMessage('저장하지 못했어요. 위의 기록장 상태를 확인한 뒤 다시 시도해 주세요.');
         return;
+      }
+      if (book) {
+        writeEnhancementMemory(localStorage, book, { mvp, pc, levels }, found);
+        setMemory(readEnhancementMemory(localStorage, book));
       }
       setRows(null);
       setMessage(
@@ -305,6 +318,11 @@ export function EnhancementPanel({
               사냥 전후 메소에 이미 포함됨 (중복으로 빼지 않음)
             </label>
           </fieldset>
+          {memory && (
+            <p className="enh-note">
+              지난번 할인과 직접 적은 장비 레벨을 불러왔어요. 할인이 바뀌었으면 고쳐 주세요.
+            </p>
+          )}
           {missingItems.length > 0 && (
             <div className="enh-levels">
               <p>장착 중이 아니라 레벨을 못 찾은 장비예요. 레벨을 입력하면 계산에 포함돼요.</p>

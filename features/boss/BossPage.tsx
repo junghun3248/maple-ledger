@@ -17,6 +17,8 @@ import { CharacterDialog } from './CharacterDialog';
 import { SchedulerDialog } from './SchedulerDialog';
 import { RosterDialog, AddBossDialog } from './RosterDialog';
 import { RunDialog } from './RunDialog';
+import { UnsoldDialog } from './UnsoldDialog';
+import { applyPrices, countUnsold } from './unsold';
 import { crystalIfAllCleared, dateKey, weekKey, money, sumRuns, summarizeRuns } from './model';
 
 export function BossPage({
@@ -48,6 +50,7 @@ export function BossPage({
     [all, week],
   );
   const weekly = useMemo(() => summarizeRuns(weekRuns), [weekRuns]);
+  const unsold = useMemo(() => countUnsold(book.state), [book.state]);
   const fullCrystal = useMemo(() => crystalIfAllCleared(weekRuns), [weekRuns]);
   const characterTotal = useMemo(
     () =>
@@ -227,7 +230,14 @@ export function BossPage({
               />
             </label>
           </div>
-          {weekly.missing > 0 && <p className="muted">판매가가 없는 물욕템은 합계에서 빠져요.</p>}
+          {unsold > 0 && (
+            <p className="unsold-line">
+              판매가가 없는 물욕템 {unsold}건은 합계에서 빠져 있어요.
+              <button className="secondary" onClick={() => setDialog('unsold')}>
+                한꺼번에 입력
+              </button>
+            </p>
+          )}
           <BossBoard
             catalog={catalog}
             onRoster={openRoster}
@@ -419,6 +429,17 @@ export function BossPage({
             return ok;
           }}
           onClose={close}
+        />
+      )}
+      {dialog === 'unsold' && (
+        <UnsoldDialog
+          state={book.state}
+          onClose={close}
+          onSave={(prices) => {
+            // 창이 열려 있는 동안 동기화로 바뀐 기록을 덮어쓰지 않도록 최신 상태에 넣는다.
+            const result = applyPrices(book.snapshot().state, prices);
+            return result.applied === 0 || book.change(result.state);
+          }}
         />
       )}
       {dialog === 'run' && run && character && (

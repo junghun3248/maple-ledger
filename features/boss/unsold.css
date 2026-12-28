@@ -1,0 +1,116 @@
+/* 판매가 없는 물욕템 안내와 한꺼번에 입력하는 창 */
+.boss-dashboard .unsold-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.boss-dashboard dialog.unsold {
+  width: min(680px, 94vw);
+  padding-bottom: 0;
+  font-size: 13px;
+}
+.unsold .unsold-note {
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.unsold section {
+  margin-top: 18px;
+}
+.unsold-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.unsold-item img {
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.unsold-item h3 {
+  flex: 1 1 160px;
+  margin: 0;
+  font-size: 15px;
+}
+.unsold small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.boss-dashboard dialog.unsold .unsold-item label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+}
+.boss-dashboard dialog.unsold input {
+  box-sizing: border-box;
+  width: 160px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+}
+.unsold ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.unsold li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.unsold li span small {
+  display: block;
+}
+.unsold .unsold-share {
+  grid-column: 1 / -1;
+  text-align: right;
+}
+.unsold .unsold-share:empty {
+  display: none;
+}
+.unsold-foot {
+  position: sticky;
+  bottom: 0;
+  margin: 18px -26px 0;
+  padding: 12px 26px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.boss-dashboard dialog.unsold .unsold-foot .primary {
+  width: 100%;
+  margin: 0;
+}
+.unsold-foot .primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .unsold li {
+    grid-template-columns: 1fr;
+  }
+  .boss-dashboard dialog.unsold li input {
+    width: 100%;
+  }
+  .unsold-foot {
+    margin-inline: -18px;
+    padding-inline: 18px;
+  }
+}
