@@ -6,6 +6,7 @@ import Image from 'next/image';
 import {
   engine,
   defaults,
+  loadPicture,
   manualFields,
   REGIONS_KEY,
   savedRegions,
@@ -26,6 +27,8 @@ export function ScreenshotReader({
   onRead,
   onBusy,
   onUncertain,
+  onBatch,
+  paused,
 }: {
   /** 직전 기록의 사냥 후 값. 없으면 이어서 쓰기 버튼을 숨긴다. */
   previous: { date: string; meso: string; fragment: string } | null;
@@ -36,6 +39,10 @@ export function ScreenshotReader({
   onBusy: (value: boolean) => void;
   /** 읽은 숫자를 사용자가 한 번 더 확인해야 하는지 알린다. */
   onUncertain: (value: boolean) => void;
+  /** 사진이 여러 장이면 여러 장 등록 창으로 넘긴다. 수동 위치를 쓰는 중이면 그 위치도 넘긴다. */
+  onBatch: (files: File[], regions: Region[] | null) => void;
+  /** 여러 장 등록 창이 열려 있어 붙여 넣기를 받지 않는 상태 */
+  paused: boolean;
 }) {
   const [pictures, setPictures] = useState<Partial<Record<Side, Picture>>>({}),
     [busy, setBusy] = useState(false),
@@ -105,18 +112,13 @@ export function ScreenshotReader({
   }
   async function upload(k: Side, file?: File) {
     if (!file || running.current) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 25 * 1024 * 1024) {
-      setStatus('25MB 이하 PNG, JPG, WebP 사진을 선택하세요.');
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    urls.current.push(url);
-    const image = new window.Image();
     try {
-      image.src = url;
-      await image.decode();
-      if (image.width * image.height > 30000000) throw Error('사진 크기가 너무 커요.');
-      if (!mounted.current) return;
+      const { image, url } = await loadPicture(file);
+      if (!mounted.current) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      urls.current.push(url);
       const next = { ...pictures, [k]: { image } };
       // 사냥 전 사진을 넣으면 직전 기록 대신 그 사진을 쓴다.
       const afterOnly = carried && k === 'a';
@@ -125,7 +127,6 @@ export function ScreenshotReader({
       onRead(k === 'b' ? { bm: '', bf: '' } : { am: '', af: '' });
       await recognize(next, afterOnly);
     } catch (e) {
-      URL.revokeObjectURL(url);
       setStatus(errorMessage(e));
     }
   }
@@ -139,27 +140,36 @@ export function ScreenshotReader({
     void recognize(next, true);
   }
   // Ctrl+V로 붙여 넣은 스크린샷은 사냥 전이 비어 있으면 사냥 전, 아니면(직전 기록을 이어 쓸 때 포함) 사냥 후 칸에 넣는다.
-  const pasteInto = useRef<(file: File) => void>(() => {});
+  const openBatch = (files: File[]) => {
+    if (!running.current) onBatch(files, manual ? regions : null);
+  };
+  const pasteInto = useRef<(files: File[]) => void>(() => {});
   useEffect(() => {
-    pasteInto.current = (file) => {
+    pasteInto.current = (files) => {
+      if (files.length > 1) {
+        openBatch(files);
+        return;
+      }
+      const [file] = files;
       const side: Side = pictures.b || carried ? 'a' : 'b';
       setStatus((side === 'b' ? '사냥 전' : '사냥 후') + ' 칸에 붙여 넣었어요.');
       void upload(side, file);
     };
   });
   useEffect(() => {
+    if (paused) return;
     const onPaste = (e: ClipboardEvent) => {
-      const file = Array.from(e.clipboardData?.files ?? []).find((f) =>
+      const files = Array.from(e.clipboardData?.files ?? []).filter((f) =>
         f.type.startsWith('image/'),
       );
       // 숫자 입력칸에 글자를 붙여 넣는 것은 그대로 두고, 그림이 있을 때만 가로챈다.
-      if (!file) return;
+      if (!files.length) return;
       e.preventDefault();
-      pasteInto.current(file);
+      pasteInto.current(files);
     };
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
-  }, []);
+  }, [paused]);
   function setRegion(i: number, key: keyof Region, value: number) {
     if (
       !Number.isInteger(value) ||
@@ -205,7 +215,9 @@ export function ScreenshotReader({
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
-              void upload(k, e.dataTransfer.files[0]);
+              const files = Array.from(e.dataTransfer.files);
+              if (files.length > 1) openBatch(files);
+              else void upload(k, files[0]);
             }}
           >
             <span>{k === 'b' ? '01 · 사냥 전' : '02 · 사냥 후'}</span>
@@ -247,6 +259,9 @@ export function ScreenshotReader({
           onClick={() => void recognize()}
         >
           ✧ 사진에서 숫자 읽기
+        </button>
+        <button className="secondary" type="button" disabled={busy} onClick={() => openBatch([])}>
+          여러 장 한꺼번에 등록
         </button>
         <span role="status">{status}</span>
       </div>

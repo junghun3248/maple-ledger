@@ -13,6 +13,8 @@ import { errorMessage } from '@/lib/ledger/api';
 import { useHuntingBook } from './useHuntingBook';
 import { Calendar } from './Calendar';
 import { dateKey, latestRecord, money, reviewReasons, total, signed } from './model';
+import { BatchDialog } from './BatchDialog';
+import type { Region } from './ocr';
 import { ScreenshotReader } from './ScreenshotReader';
 type Values = Record<'bm' | 'am' | 'bf' | 'af', string>;
 const empty: Values = { bm: '', am: '', bf: '', af: '' };
@@ -30,6 +32,8 @@ export function HuntingPage() {
     // 사냥 전 값을 직전 기록에서 가져온 상태
     [carried, setCarried] = useState(false),
     [showBook, setShowBook] = useState(false),
+    // 여러 장 등록 창에 처음 넘길 사진과 수동 위치. null이면 창을 닫은 상태
+    [batch, setBatch] = useState<{ files: File[]; regions: Region[] | null } | null>(null),
     // 스크린샷에서 숫자를 읽는 동안에는 입력칸과 저장을 잠근다.
     [reading, setReading] = useState(false),
     [readerKey, setReaderKey] = useState(0);
@@ -231,6 +235,14 @@ export function HuntingPage() {
                 carried={carried}
                 onCarry={carry}
                 onUncertain={setUncertain}
+                paused={batch !== null || showBook}
+                onBatch={(files, regions) => {
+                  if (book.name) setBatch({ files, regions });
+                  else {
+                    book.setStatus('여러 장 등록은 기록장을 연 뒤에 할 수 있어요.');
+                    setShowBook(true);
+                  }
+                }}
                 onRead={(next) => {
                   setValues((v) => ({ ...v, ...next }));
                   setConfirmed(false);
@@ -371,6 +383,23 @@ export function HuntingPage() {
           </div>
         </div>
       </main>
+      {batch && (
+        <BatchDialog
+          files={batch.files}
+          regions={batch.regions}
+          records={book.records}
+          busy={book.busy}
+          status={book.status}
+          onSave={async (added) => {
+            if (!(await book.persist([...book.records, ...added]))) return false;
+            const last = added.map((r) => r.date).sort()[added.length - 1];
+            setSelected(last);
+            setMonth(last.slice(0, 7));
+            return true;
+          }}
+          onClose={() => setBatch(null)}
+        />
+      )}
       {showBook && (
         <BookDialog
           onClose={() => setShowBook(false)}

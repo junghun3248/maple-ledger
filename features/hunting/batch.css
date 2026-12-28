@@ -1,0 +1,193 @@
+/* 스크린샷 여러 장 등록 창 */
+.hunting-page dialog.hunt-batch {
+  width: min(820px, calc(100vw - 28px));
+  font-size: 13px;
+}
+.hunt-batch h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+.hunting-page dialog.hunt-batch .hunt-batch-drop {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  padding: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.hunt-batch-drop span {
+  color: var(--muted);
+}
+.hunt-batch-drop input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.hunt-batch-drop:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.hunt-batch-status {
+  margin: 10px 0 0;
+  color: var(--text-2);
+}
+.hunt-batch-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.hunt-batch-mode legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+.hunting-page dialog.hunt-batch .hunt-batch-mode label,
+.hunting-page dialog.hunt-batch .hunt-batch-pick {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-top: 0;
+}
+.hunting-page dialog.hunt-batch input[type='checkbox'],
+.hunting-page dialog.hunt-batch input[type='radio'] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.hunt-batch-photos,
+.hunt-batch-hunts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hunt-batch-photos li,
+.hunt-batch-hunts li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.hunt-batch-photos li[data-excluded='true'],
+.hunt-batch-hunts li[data-save='false'] {
+  background: var(--surface-2);
+}
+.hunt-batch-photos li[data-excluded='true'] > img {
+  opacity: 0.45;
+}
+.hunt-batch-photos li > img {
+  border-radius: 6px;
+  object-fit: cover;
+}
+.hunt-batch-photo-info {
+  display: grid;
+  flex: 1 1 110px;
+  min-width: 0;
+}
+.hunt-batch-photo-info small {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hunt-batch-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.hunting-page dialog.hunt-batch .hunt-batch-values label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  align-items: center;
+  margin-top: 0;
+}
+.hunt-batch-values img {
+  justify-self: end;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.hunting-page dialog.hunt-batch .hunt-batch-values input,
+.hunting-page dialog.hunt-batch .hunt-batch-minutes input {
+  box-sizing: border-box;
+  padding: 6px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+}
+.hunting-page dialog.hunt-batch .hunt-batch-values input {
+  grid-column: 1 / -1;
+  width: 160px;
+}
+.hunting-page dialog.hunt-batch .hunt-batch-values label:last-child input {
+  width: 90px;
+}
+.hunting-page dialog.hunt-batch input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.hunt-batch-photo-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.hunt-batch-photo-actions button {
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.hunt-batch-gain {
+  margin-left: auto;
+  font-weight: 600;
+}
+.hunting-page dialog.hunt-batch .hunt-batch-minutes {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-top: 0;
+}
+.hunting-page dialog.hunt-batch .hunt-batch-minutes input {
+  width: 62px;
+}
+.hunt-batch-hunts small,
+.hunt-batch-single {
+  flex-basis: 100%;
+  margin: 0 0 8px;
+  color: var(--warning);
+  font-size: 12px;
+}
+.hunt-batch-hunts small {
+  margin: 0;
+}
+.hunt-batch-foot {
+  position: sticky;
+  bottom: -28px;
+  margin: 16px -28px -28px;
+  padding: 12px 28px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.hunting-page dialog.hunt-batch .hunt-batch-foot .primary {
+  justify-content: center;
+}
+.hunt-batch-foot .primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

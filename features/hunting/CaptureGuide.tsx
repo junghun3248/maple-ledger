@@ -60,6 +60,10 @@ export function CaptureGuide() {
               장은 사냥 전, 다음 장은 사냥 후 칸에 들어가요. 사진 파일을 골라도 돼요.
             </li>
             <li>두 장이 들어가면 메소와 조각을 읽어 채워요. 저장하기 전에 숫자를 확인해 주세요.</li>
+            <li>
+              여러 번 사냥한 사진은 <b>여러 장 한꺼번에 등록</b>에 모두 넣으면 찍은 순서로 짝지어
+              줘요.
+            </li>
           </ol>
           <div className="capture-guide-example">
             <Image

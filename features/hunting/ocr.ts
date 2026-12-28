@@ -63,6 +63,25 @@ export function engine() {
     throw e;
   }));
 }
+export const isPicture = (file: File) =>
+  /^image\/(png|jpeg|webp)$/.test(file.type) && file.size <= 25 * 1024 * 1024;
+/** 사진 파일을 연다. 다 쓴 뒤 url은 부른 쪽에서 해제한다. */
+export async function loadPicture(file: File) {
+  if (!isPicture(file)) throw Error('25MB 이하 PNG, JPG, WebP 사진을 선택하세요.');
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new window.Image();
+    image.src = url;
+    await image.decode().catch(() => {
+      throw Error('사진을 열지 못했어요.');
+    });
+    if (image.width * image.height > 30000000) throw Error('사진 크기가 너무 커요.');
+    return { image, url };
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    throw e;
+  }
+}
 /** 조각 칸을 못 찾았을 때 쓰는 기본 위치(1920×1080 기준) */
 export const defaults: Region[] = [
   { x: 590, y: 881, w: 45, h: 18 },

@@ -182,12 +182,13 @@ dialog.capture-guide .capture-guide-actions .primary {
 }
 .screenshot-reader .recognition {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin: 12px 0;
 }
 .screenshot-reader .recognition span {
-  flex: 1;
+  flex: 1 1 200px;
   font-size: 12px;
   line-height: 1.6;
   color: var(--muted);
