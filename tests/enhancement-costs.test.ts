@@ -9,6 +9,7 @@ import {
 } from '@/server/ledger/enhancement-history';
 import {
   enhancementCost,
+  starBaseCost,
   enhancementDays,
   enhancementId,
   mergeEnhancements,
@@ -296,4 +297,16 @@ test('excluded rows say which value caused it', () => {
   assert.match(odd.excluded!, /파괴 방지: 알 수 없는 값/);
   const scroll = normalizeEnhancement({ ...star, upgrade_item: '펄스 인핸서' }, 'starforce');
   assert.match(scroll.excluded!, /주문서·특수 재화: 펄스 인핸서/);
+});
+
+test('the base star force cost follows the KMS table, not the GMS one', () => {
+  // 10~14성 분모는 한국 서버가 571·314·214·157·107, 글로벌 서버가 400·220·150·110·75로 다르다
+  assert.deepEqual(
+    [12, 13, 14, 15, 16, 17].map((star) => starBaseCost(200, star)),
+    [38048200, 63349500, 111984100, 71316500, 83999600, 130688600],
+  );
+  assert.deepEqual(
+    [18, 19].map((star) => starBaseCost(140, star)),
+    [111153900, 198588800],
+  );
 });
