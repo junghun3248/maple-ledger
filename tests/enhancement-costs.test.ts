@@ -207,13 +207,13 @@ test('history endpoint validates input and never echoes the API key', async () =
     400,
   );
   assert.equal(
-    (await enhancementHistory({ key, date: '2026-10-01', kind: 'potential' })).status,
+    (await enhancementHistory({ key, date: '2026-10-01', kind: 'starforce' })).status,
     400,
   );
   const original = globalThis.fetch;
   try {
     globalThis.fetch = async (url) => {
-      assert.match(String(url), /history\/potential\?count=100&date=2026-11-10/);
+      assert.match(String(url), /history\/potential\?count=1000&date=2026-11-10/);
       return new Response(JSON.stringify({ next_cursor: 'next', potential_history: [raw] }));
     };
     const data: { rows?: unknown[]; cursor?: string; levels?: unknown } = await (

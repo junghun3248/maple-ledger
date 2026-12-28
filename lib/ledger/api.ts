@@ -8,6 +8,7 @@ export class ApiError extends Error {
 export async function ledgerRequest(
   action?: string,
   data: Record<string, unknown> = {},
+  signal?: AbortSignal,
 ): Promise<unknown> {
   // GET은 본문이 없으므로 data를 쿼리 문자열로 보낸다(예: 바뀐 게 없는지 확인할 revision).
   const query =
@@ -19,7 +20,9 @@ export async function ledgerRequest(
     headers: action ? { 'Content-Type': 'application/json' } : {},
     body: action ? JSON.stringify({ action, ...data }) : undefined,
     cache: 'no-store',
-    signal: AbortSignal.timeout(20000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+      : AbortSignal.timeout(20000),
   });
   const result: unknown = await response.json();
   if (!response.ok) {

@@ -4,6 +4,15 @@ import { ledgerRecordSchema } from './schema';
 
 // 넥슨 API 키는 브라우저에만 저장하고 요청마다 서버를 거쳐 넥슨으로 전달한다. 서버에는 남기지 않는다.
 const apiKey = z.string().regex(/^[A-Za-z0-9_-]{32,256}$/);
+export const ENHANCEMENT_FROM = '2026-10-22';
+export function earliestReset(today: string) {
+  const date = new Date(today);
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() - 2);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+const optionLines = z.array(z.string().max(80)).max(9).optional();
 export const enhancementKinds = ['starforce', 'potential', 'cube'] as const;
 export const enhancementQuerySchema = z.object({
   key: apiKey,
@@ -38,7 +47,11 @@ export const enhancementRowSchema = z.object({
   /** 재설정 뒤 등급 */
   gradeAfter: z.number().int().min(1).max(4).optional(),
   part: z.string().max(40).optional(),
-  options: z.array(z.string().max(80)).max(9).optional(),
+  before: optionLines,
+  options: optionLines,
+  /** 천장·미라클 타임 또는 플래그 해석 불가 */
+  boosted: z.boolean().optional(),
+  starsAfter: z.number().int().min(0).max(30).optional(),
 });
 export type EnhancementRow = z.infer<typeof enhancementRowSchema>;
 export const enhancementResponseSchema = z.object({

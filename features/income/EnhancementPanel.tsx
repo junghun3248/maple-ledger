@@ -1,17 +1,12 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Star } from 'lucide-react';
 import { z } from 'zod';
-import {
-  enhancementKinds,
-  enhancementLevelResponseSchema,
-  enhancementResponseSchema,
-  type EnhancementRow,
-} from '@/contracts/ledger/enhancement-schema';
+import type { EnhancementRow } from '@/contracts/ledger/enhancement-schema';
+import { EnhancementQuery } from './EnhancementQuery';
+import { Tabs } from 'radix-ui';
 import type { AssetSettings } from '@/contracts/ledger/finance-schema';
-import { NEXON_KEY_STORAGE } from '@/features/boss/auto-sync';
-import { ledgerRequest, errorMessage } from '@/lib/ledger/api';
-import { koreaDate } from '@/lib/ledger/korea-date';
+import { errorMessage } from '@/lib/ledger/api';
 import { money } from '@/lib/ledger/format';
 import {
   MVP_DISCOUNTS,
@@ -31,21 +26,6 @@ import {
 } from './enhancement-memory';
 import './enhancement.css';
 
-// 서버의 ENHANCEMENT_FROM과 같다. 비용표가 바뀐 날 이전 기록은 계산하지 않는다.
-const FROM = '2026-10-22';
-const MAX_DAYS = 31;
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-function shiftDay(date: string, days: number) {
-  const d = new Date(date + 'T12:00:00Z');
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-function daysBetween(from: string, to: string) {
-  const out: string[] = [];
-  for (let d = from; d <= to && out.length <= MAX_DAYS; d = shiftDay(d, 1)) out.push(d);
-  return out;
-}
-const kindLabels = { starforce: '스타포스', potential: '잠재능력', cube: '큐브' };
 const bossItemsSchema = z.array(z.object({ name: z.string(), icon: z.string() }));
 const mvpLabels = ['없음', '실버 3%', '골드 5%', '다이아 이상 10%'];
 
@@ -62,11 +42,6 @@ export function EnhancementPanel({
   disabled: boolean;
   save: (next: AssetSettings) => Promise<boolean>;
 }) {
-  const today = koreaDate();
-  const [key, setKey] = useState('');
-  const [remember, setRemember] = useState(false);
-  const [from, setFrom] = useState(() => [FROM, shiftDay(today, -6)].sort()[1]);
-  const [to, setTo] = useState(today);
   const [rows, setRows] = useState<EnhancementRow[] | null>(null);
   // 지난번에 반영한 조건. 기록장이 바뀌면 패널이 새로 만들어져 다시 읽는다.
   const [memory, setMemory] = useState(() =>
@@ -79,27 +54,18 @@ export function EnhancementPanel({
   const [pc, setPc] = useState(memory?.pc ?? false);
   const [huntIncluded, setHuntIncluded] = useState(false);
   // 평균과 비교할 때만 쓰는 조건
+  const [showGain, setShowGain] = useState(true);
   const [restoreTo, setRestoreTo] = useState(12);
   const [prices, setPrices] = useState<Record<string, number>>(memory?.prices || {});
   // 장비 이름별 그림: 장착 장비에서 찾은 것(기억함)과 사이트에 있는 보스 장비 그림
   const [icons, setIcons] = useState<Record<string, string>>(memory?.icons || {});
   const [bossIcons, setBossIcons] = useState<Record<string, string>>({});
-  const [tab, setTab] = useState<'starforce' | 'cube'>('cube');
   const [applied, setApplied] = useState(false);
   const [working, setWorking] = useState(false);
-  // 이력 불러오기 진행률: 날짜×종류 단계 + 장비 레벨 확인 1단계
-  const [progress, setProgress] = useState<{ done: number; total: number; label: string } | null>(
-    null,
-  );
   const [message, setMessage] = useState('');
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    const timer = setTimeout(() => {
-      try {
-        setKey(localStorage.getItem(NEXON_KEY_STORAGE) || '');
-      } catch {}
-    }, 0);
     fetch('/boss-items.json')
       .then((response) => response.json())
       .then((data) => {
@@ -110,122 +76,44 @@ export function EnhancementPanel({
       .catch(() => {});
     return () => {
       mounted.current = false;
-      clearTimeout(timer);
     };
   }, []);
 
   const settings = { levels, mvp, pc, huntIncluded };
   const itemIcons = { ...bossIcons, ...icons };
   // 큐브 아이템은 메소가 들지 않아 비용 계산에서 뺀다.
-  const paid = (rows || []).filter((r) => r.kind !== 'cube');
-  const costs = paid.map((row) => enhancementCost(row, settings));
-  const total = costs.reduce<number>((s, c) => s + (c ?? 0), 0);
-  const counted = costs.filter((c) => c !== null).length;
-  const missingItems = [
-    ...new Set(
-      paid
-        .filter((r) => r.kind === 'starforce' && !r.excluded && !found[r.item])
-        .map((r) => r.item),
-    ),
-  ];
-  const saved = enhancementDays(assets.expenses);
-  // 빠진 이유를 묶어서 보여 준다. 이유에 넥슨이 돌려준 값이 들어 있어 원인을 바로 알 수 있다.
-  const excludedGroups = [
-    ...paid
-      .reduce((map, r, i) => {
-        if (costs[i] !== null) return map;
-        const reason =
-          (r.kind === 'starforce' ? '[스타포스] ' : '[잠재능력] ') +
-          (r.excluded || '장비 레벨 필요');
-        const group = map.get(reason) || { count: 0, items: [] as string[] };
-        group.count++;
-        if (!group.items.includes(r.item)) group.items.push(r.item);
-        return map.set(reason, group);
-      }, new Map<string, { count: number; items: string[] }>())
-      .entries(),
-  ].sort((a, b) => b[1].count - a[1].count);
-  const validDates = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to);
-  const range = validDates ? daysBetween(from, to) : [];
-  const rangeError = !validDates
-    ? '시작일과 종료일을 입력해 주세요.'
-    : from < FROM
-      ? `${FROM} 이후 날짜만 계산할 수 있어요.`
-      : from > to || to > today
-        ? '날짜 범위를 확인해 주세요.'
-        : range.length > MAX_DAYS
-          ? `한 번에 ${MAX_DAYS}일까지 불러올 수 있어요.`
-          : '';
+  const saved = useMemo(() => enhancementDays(assets.expenses), [assets.expenses]);
+  const { paid, total, counted, missingItems, excludedGroups } = useMemo(() => {
+    const settings = { levels, mvp, pc, huntIncluded };
+    const paid = (rows || []).filter((r) => r.kind !== 'cube');
+    const costs = paid.map((row) => enhancementCost(row, settings));
+    const total = costs.reduce<number>((s, c) => s + (c ?? 0), 0);
+    const counted = costs.filter((c) => c !== null).length;
+    const missingItems = [
+      ...new Set(
+        paid
+          .filter((r) => r.kind === 'starforce' && !r.excluded && !found[r.item])
+          .map((r) => r.item),
+      ),
+    ];
 
-  async function fetchHistory() {
-    const apiKey = key.trim();
-    if (working || disabled || rangeError || !apiKey) return;
-    setWorking(true);
-    setRows(null);
-    setMessage('');
-    try {
-      const all: EnhancementRow[] = [];
-      let calls = 0;
-      let done = 0;
-      const total = range.length * enhancementKinds.length + 1;
-      for (const date of range)
-        for (const kind of enhancementKinds) {
-          let cursor = '';
-          const seen = new Set<string>();
-          const label = `${date.slice(5).replace('-', '.')} ${kindLabels[kind]}`;
-          setProgress({ done, total, label: `${label} 확인 중 · ${all.length}건 찾음` });
-          do {
-            if (!mounted.current) return;
-            if (calls++) await pause(700);
-            const page = enhancementResponseSchema.parse(
-              await ledgerRequest('enhancement-history', { key: apiKey, date, kind, cursor }),
-            );
-            all.push(...page.rows);
-            if (page.cursor && seen.has(page.cursor))
-              throw Error('같은 이력이 반복돼 조회를 멈췄어요. 아직 저장하지 않았어요.');
-            seen.add(page.cursor);
-            cursor = page.cursor;
-            setProgress({ done, total, label: `${label} 확인 중 · ${all.length}건 찾음` });
-          } while (cursor);
-          done++;
-        }
-      setProgress({ done, total, label: `장비 정보 확인 중 · ${all.length}건 찾음` });
-      if (remember)
-        try {
-          localStorage.setItem(NEXON_KEY_STORAGE, apiKey);
-        } catch {}
-      // 장비 그림과 스타포스 장비 레벨은 현재 장착 장비에서 자동으로 찾는다. 못 찾은 장비만 직접 입력한다.
-      const characters = [...new Set(all.map((r) => r.character))].filter(Boolean).slice(0, 10);
-      if (characters.length) {
-        try {
-          const result = enhancementLevelResponseSchema.parse(
-            await ledgerRequest('enhancement-levels', { key: apiKey, characters }),
-          );
-          if (mounted.current) {
-            setFound(result.levels);
-            // 직접 적거나 기억한 레벨보다 지금 장비에서 찾은 레벨이 정확하다.
-            setLevels((old) => ({ ...old, ...result.levels }));
-            setIcons((old) => ({ ...old, ...result.icons }));
-            rememberView({ prices, icons: result.icons });
-          }
-        } catch {}
-      }
-      if (!mounted.current) return;
-      setProgress({ done: total, total, label: `완료 · ${all.length}건 찾음` });
-      setRows(all);
-      setApplied(false);
-      setRestoreTo(guessRestore(all));
-      setTab(all.some((r) => r.kind !== 'starforce') ? 'cube' : 'starforce');
-      setMessage(all.length ? `${all.length}건을 찾았어요.` : '이 기간에 강화 이력이 없어요.');
-    } catch (e) {
-      if (mounted.current) setMessage(errorMessage(e));
-    } finally {
-      if (mounted.current) {
-        setWorking(false);
-        setProgress(null);
-      }
-    }
-  }
-
+    // 빠진 이유를 묶어서 보여 준다. 이유에 넥슨이 돌려준 값이 들어 있어 원인을 바로 알 수 있다.
+    const excludedGroups = [
+      ...paid
+        .reduce((map, r, i) => {
+          if (costs[i] !== null) return map;
+          const reason =
+            (r.kind === 'starforce' ? '[스타포스] ' : '[잠재능력] ') +
+            (r.excluded || '장비 레벨 필요');
+          const group = map.get(reason) || { count: 0, items: [] as string[] };
+          group.count++;
+          if (group.items.length < 3 && !group.items.includes(r.item)) group.items.push(r.item);
+          return map.set(reason, group);
+        }, new Map<string, { count: number; items: string[] }>())
+        .entries(),
+    ].sort((a, b) => b[1].count - a[1].count);
+    return { paid, total, counted, missingItems, excludedGroups };
+  }, [rows, levels, mvp, pc, huntIncluded, found]);
   /** 화면에만 쓰는 값은 기록에 반영하지 않아도 기억한다. 할인·레벨은 지난번에 반영한 값을 지킨다. */
   function rememberView(next: Pick<EnhancementMemory, 'prices' | 'icons'>) {
     if (!book) return;
@@ -276,96 +164,58 @@ export function EnhancementPanel({
       <h2>스타포스·큐브 내역</h2>
       <p className="enh-note">
         넥슨 API 키로 스타포스와 큐브 이력을 불러와 장비별로 보여 줘요. 쓴 메소는 수입 기록과 목표
-        진행률에서 뺄 수 있어요. 메소는 추정값이며 {FROM} 이후 이력만 불러와요.
+        진행률에서 뺄 수 있어요. 큐브와 잠재능력은 최근 2년, 스타포스와 비용 계산은 2026-10-22부터
+        지원해요. 한 번에 최대 92일까지 조회할 수 있어요.
       </p>
-      <fieldset disabled={working || disabled} className="enh-form">
-        <label>
-          넥슨 API 키
-          <input
-            type="password"
-            autoComplete="off"
-            value={key}
-            onChange={(e) => {
-              setKey(e.target.value);
-              setRows(null);
-            }}
-          />
-        </label>
-        <label>
-          시작일
-          <input
-            type="date"
-            min={FROM}
-            max={today}
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <label>
-          종료일
-          <input
-            type="date"
-            min={FROM}
-            max={today}
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          className="primary"
-          disabled={!key.trim() || !!rangeError}
-          onClick={() => void fetchHistory()}
-        >
-          이력 불러오기
-        </button>
-        <label className="enh-check">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
-          이 기기에 키 저장 (보스 자동 동기화와 같이 사용)
-        </label>
-      </fieldset>
-      {rangeError && <p className="enh-warn">{rangeError}</p>}
-
+      <EnhancementQuery
+        working={working}
+        disabled={disabled}
+        setRows={setRows}
+        setMessage={setMessage}
+        setLoading={setWorking}
+        onLoaded={(all, levels, icons) => {
+          setFound(levels);
+          setLevels((old) => ({ ...old, ...levels }));
+          setIcons((old) => ({ ...old, ...icons }));
+          rememberView({ prices, icons });
+          setRows(all);
+          setApplied(false);
+          setRestoreTo(guessRestore(all));
+        }}
+      />
       {rows && rows.length > 0 && (
         <div className="enh-review">
-          <div className="enh-tabs" role="tablist" aria-label="강화 종류">
-            {(['cube', 'starforce'] as const).map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                role="tab"
-                aria-selected={tab === kind}
-                onClick={() => setTab(kind)}
-              >
-                {kind === 'cube' ? (
-                  <CubeIcon cube="블랙" size={20} />
-                ) : (
-                  <Star size={18} aria-hidden />
-                )}
-                {kind === 'cube' ? '큐브' : '스타포스'}
-              </button>
-            ))}
-          </div>
-          {tab === 'cube' ? (
-            <CubeLog rows={rows} icons={itemIcons} />
-          ) : (
-            <StarforceLog
-              rows={rows}
-              icons={itemIcons}
-              settings={{ ...settings, restoreTo, prices }}
-              onRestoreTo={setRestoreTo}
-              onPrice={(item, meso) => {
-                const next = { ...prices, [item]: meso };
-                setPrices(next);
-                rememberView({ prices: next });
-              }}
-            />
-          )}
-          <h3 className="enh-days-title">기록에 반영할 메소</h3>
+          <Tabs.Root defaultValue={rows.some((r) => r.kind !== 'starforce') ? 'cube' : 'starforce'}>
+            <Tabs.List className="enh-tabs" aria-label="강화 종류">
+              <Tabs.Trigger value="cube">
+                <CubeIcon cube="블랙" size={20} />
+                큐브
+              </Tabs.Trigger>
+              <Tabs.Trigger value="starforce">
+                <Star size={18} aria-hidden />
+                스타포스
+              </Tabs.Trigger>
+            </Tabs.List>
+            <Tabs.Content value="cube">
+              <CubeLog levels={levels} rows={rows} icons={itemIcons} />
+            </Tabs.Content>
+            <Tabs.Content value="starforce">
+              <StarforceLog
+                show={showGain}
+                onShow={setShowGain}
+                rows={rows}
+                icons={itemIcons}
+                settings={{ ...settings, restoreTo, prices }}
+                onRestoreTo={setRestoreTo}
+                onPrice={(item, meso) => {
+                  const next = { ...prices, [item]: meso };
+                  setPrices(next);
+                  rememberView({ prices: next });
+                }}
+              />
+            </Tabs.Content>
+          </Tabs.Root>
+          <h3 className="enh-days-title">기록에 반영할 메소 · 조회 전체</h3>
           <fieldset disabled={working || disabled} className="enh-form">
             <label>
               MVP 할인
@@ -440,23 +290,6 @@ export function EnhancementPanel({
           >
             {applied ? '반영했어요' : '기록에 반영'}
           </button>
-        </div>
-      )}
-      {progress && (
-        <div className="enh-progress">
-          <div
-            className="enh-progress-bar"
-            role="progressbar"
-            aria-label="강화 이력 불러오기"
-            aria-valuemin={0}
-            aria-valuemax={progress.total}
-            aria-valuenow={progress.done}
-          >
-            <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-          </div>
-          <small>
-            {Math.round((progress.done / progress.total) * 100)}% · {progress.label}
-          </small>
         </div>
       )}
       <p role="status" className="enh-status">

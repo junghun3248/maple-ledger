@@ -421,46 +421,154 @@
 .cube-grade[data-grade='4'] {
   background: #2f7d32;
 }
-.cube-uses {
-  list-style: none;
-  padding: 0;
+
+.enh-panel,
+.enh-panel label,
+.enh-panel select,
+.enh-panel input,
+.enh-card,
+.enh-scroll,
+.enh-panel [role='tabpanel'] {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
-.cube-uses li {
-  display: grid;
-  grid-template-columns: 24px 150px 1fr auto;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
+.enh-panel {
+  overflow-wrap: anywhere;
+}
+.enh-panel summary {
+  cursor: pointer;
+}
+.enh-presets,
+.enh-total {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.income-page .enh-presets button {
+  border-radius: 999px;
+  padding: 7px 10px;
   font-size: 13px;
 }
-.cube-uses li[data-up] {
+.income-page .enh-presets button[aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.enh-panel :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.enh-panel .enh-views button {
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  font-size: 14px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.enh-filters {
+  margin-bottom: 18px;
+}
+.enh-filters .enh-check {
+  flex-basis: auto;
+}
+.enh-form select {
+  width: 100%;
+  max-width: min(100%, 320px);
+}
+.enh-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.enh-table caption {
+  text-align: left;
+  font-weight: 700;
+  color: var(--text);
+  padding: 8px 0;
+}
+.enh-table th[colspan] {
+  text-align: center;
+  background: var(--surface-2);
+  border-inline-start: 1px solid var(--border);
+}
+.enh-table th:first-child,
+.enh-table td:first-child {
+  white-space: nowrap;
+}
+.enh-table {
+  font-variant-numeric: tabular-nums;
+}
+.enh-history td,
+.enh-history th {
+  text-align: left;
+}
+.enh-history svg {
+  vertical-align: middle;
+}
+.enh-history tr[data-up] {
   background: var(--success-bg);
 }
-.cube-use-options {
+.enh-keep {
+  color: var(--text-2);
+}
+.cube-line {
+  display: block;
+  margin-top: 3px;
+}
+.cube-line:nth-of-type(3n + 5) {
+  border-top: 1px dashed var(--border);
+}
+.cube-total .cube-counts {
   display: grid;
-  gap: 2px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
 }
-.cube-use-grade {
+.cube-count svg {
+  flex: none;
+}
+.cube-total .cube-count {
+  padding: 10px;
+  background: var(--surface);
+  border-radius: 8px;
+}
+.cube-total b {
+  margin-left: auto;
+}
+.cube-card {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 14px;
+  text-align: center;
+  font-size: 13px;
 }
-.cube-use-grade b {
-  color: var(--success);
-}
-@media (max-width: 640px) {
-  .enh-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cube-uses li {
-    grid-template-columns: 24px 1fr auto;
-  }
-  .cube-use-options {
-    grid-row: 2;
-    grid-column: 2 / -1;
-  }
+.cube-card details {
+  margin: 0;
 }
 .enh-review .enh-days-title {
   margin: 32px 0 0;
+}
+.enh-more,
+.enh-luck [role='tabpanel'],
+.enh-progress button {
+  margin-top: 14px;
+}
+@media (max-width: 640px) {
+  .enh-panel {
+    padding: 14px;
+  }
+  .enh-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  }
+  .enh-tabs button {
+    padding: 0 9px;
+  }
+  .enh-day-head,
+  .enh-day-items li {
+    flex-wrap: wrap;
+  }
 }

@@ -18,6 +18,10 @@ export function ItemIcon({ src, small = false }: { src?: string; small?: boolean
 
 /** 이름에 들어 있는 말로 큐브 색을 고른다. 위에서부터 먼저 맞는 것을 쓴다. */
 const cubeColors: [string, string][] = [
+  ['브론즈', '#bd774c'],
+  ['실버', '#a8b7cb'],
+  ['골드', '#efb325'],
+  ['소울', '#9372c6'],
   ['메소', '#e2a51c'],
   ['수상한 에디셔널', '#35a39b'],
   ['수상한', '#4f86c6'],
@@ -33,6 +37,7 @@ export function CubeIcon({ cube, size = 24 }: { cube: string; size?: number }) {
   if (cube.includes('메소'))
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+        <title>{cube}</title>
         <circle cx="12" cy="12" r="10" fill={color} stroke="#8f6206" strokeWidth="1.2" />
         <circle cx="12" cy="12" r="7" fill="#f6cf5a" />
         <path
@@ -46,8 +51,13 @@ export function CubeIcon({ cube, size = 24 }: { cube: string; size?: number }) {
     );
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <title>{cube}</title>
       <path d="M12 1.5 21.5 6.7v10.6L12 22.5 2.5 17.3V6.7Z" fill={color} />
-      <path d="M12 1.5 21.5 6.7 12 12 2.5 6.7Z" fill="#fff" fillOpacity=".35" />
+      <path
+        d="M12 1.5 21.5 6.7 12 12 2.5 6.7Z"
+        fill={cube.includes('에디셔널') ? '#55d88d' : '#fff'}
+        fillOpacity={cube.includes('에디셔널') ? 1 : 0.35}
+      />
       <path d="M21.5 6.7v10.6L12 22.5V12Z" fill="#000" fillOpacity=".25" />
       <path
         d="M12 1.5 21.5 6.7v10.6L12 22.5 2.5 17.3V6.7ZM2.5 6.7 12 12l9.5-5.3M12 12v10.5"
@@ -56,6 +66,24 @@ export function CubeIcon({ cube, size = 24 }: { cube: string; size?: number }) {
         strokeOpacity=".45"
         strokeLinejoin="round"
       />
+      {['카르마', '이벤트'].map(
+        (word, i) =>
+          cube.includes(word) && (
+            <g key={word} transform={i ? 'translate(0 0)' : 'translate(14 0)'}>
+              <rect width="10" height="10" rx="3" fill="var(--text)" />
+              <text
+                x="5"
+                y="8"
+                textAnchor="middle"
+                fontSize="9"
+                fontWeight="bold"
+                fill="var(--surface)"
+              >
+                {i ? 'E' : 'K'}
+              </text>
+            </g>
+          ),
+      )}
     </svg>
   );
 }

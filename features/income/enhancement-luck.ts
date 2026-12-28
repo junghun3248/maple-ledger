@@ -39,6 +39,7 @@ export type StarLuck = Group & {
   /** 오른 별만큼 평균적으로 드는 메소 */
   expected: number;
   gain: number;
+  longest: { star: number; count: number };
   steps: StarStep[];
 };
 
@@ -65,6 +66,7 @@ export function guessRestore(rows: EnhancementRow[]) {
 }
 
 export function starforceLuck(rows: EnhancementRow[], settings: LuckSettings): StarLuck[] {
+  const streaks = longestFailures(rows);
   const groups = new Map<string, StarLuck>();
   const climbs = new Map<string, number[]>();
   /** 0성부터 각 별까지의 평균 메소 */
@@ -116,21 +118,24 @@ export function starforceLuck(rows: EnhancementRow[], settings: LuckSettings): S
       spent: 0,
       expected: 0,
       gain: 0,
+      longest: streaks.get(id) ?? { star, count: 0 },
       steps: [],
     };
-    let step = group.steps.find((s) => s.star === star);
-    if (!step) {
-      step = { star, tries: 0, success: 0, destroys: 0, chance: 0, spent: 0 };
-      group.steps.push(step);
-      group.steps.sort((a, b) => a.star - b.star);
-    }
-    step.tries++;
-    step.chance += success;
-    step.spent += cost;
-    if (row.result === 'success') step.success++;
-    if (row.result === 'destroy') {
-      step.destroys++;
-      step.spent += restore;
+    if (!row.sure) {
+      let step = group.steps.find((s) => s.star === star);
+      if (!step) {
+        step = { star, tries: 0, success: 0, destroys: 0, chance: 0, spent: 0 };
+        group.steps.push(step);
+        group.steps.sort((a, b) => a.star - b.star);
+      }
+      step.tries++;
+      step.chance += success;
+      step.spent += cost;
+      if (row.result === 'success') step.success++;
+      if (row.result === 'destroy') {
+        step.destroys++;
+        step.spent += restore;
+      }
     }
     group.tries++;
     group.spent += cost;
@@ -148,4 +153,99 @@ export function starforceLuck(rows: EnhancementRow[], settings: LuckSettings): S
     groups.set(id, group);
   }
   return [...groups.values()].sort((a, b) => b.spent - a.spent);
+}
+
+export function longestFailures(rows: EnhancementRow[]) {
+  const best = new Map<string, { star: number; count: number }>();
+  const current = new Map<string, { star: number; count: number }>();
+  for (const row of rows.filter((r) => r.kind === 'starforce').sort(byTime)) {
+    const id = groupKey(row);
+    if (row.result !== 'keep' || row.stars === undefined || row.excluded) {
+      current.delete(id);
+      continue;
+    }
+    const prev = current.get(id);
+    const streak = { star: row.stars, count: prev?.star === row.stars ? prev.count + 1 : 1 };
+    current.set(id, streak);
+    if (streak.count > (best.get(id)?.count ?? 0)) best.set(id, streak);
+  }
+  return best;
+}
+export function starRates(rows: EnhancementRow[]) {
+  const steps = new Map<
+    number,
+    {
+      star: number;
+      tries: number;
+      success: number;
+      destroy: number;
+      successChance: number;
+      destroyChance: number;
+    }
+  >();
+  for (const row of rows) {
+    const star = row.stars;
+    if (row.kind !== 'starforce' || row.excluded || row.sure || !row.result || star === undefined)
+      continue;
+    const step = steps.get(star) ?? {
+      star,
+      tries: 0,
+      success: 0,
+      destroy: 0,
+      successChance: 0,
+      destroyChance: 0,
+    };
+    const rate = stepRate(star, {
+      level: row.level ?? 0,
+      from: star,
+      to: star + 1,
+      event: 'none',
+      mvp: 0,
+      pc: false,
+      safeguardStars: row.safeguard ? [star] : [],
+      restoreTo: 12,
+      optimize: false,
+      itemPrice: 0,
+    });
+    step.tries++;
+    step.success += Number(row.result === 'success');
+    step.destroy += Number(row.result === 'destroy');
+    step.successChance += rate.success;
+    step.destroyChance += rate.destroy * (1 - (row.destroyCut ?? 0));
+    steps.set(star, step);
+  }
+  return [...steps.values()]
+    .sort((a, b) => a.star - b.star)
+    .map((s) => ({
+      star: s.star,
+      tries: s.tries,
+      rates: [
+        [s.successChance, s.success],
+        [s.tries - s.successChance - s.destroyChance, s.tries - s.success - s.destroy],
+        [s.destroyChance, s.destroy],
+      ].map(([expected, actual]) => ({
+        expected: expected / s.tries,
+        actual: actual / s.tries,
+        diff: (actual - expected) / s.tries,
+      })),
+    }));
+}
+
+/** 결과를 읽지 못해도 확인된 1회 비용은 지출에 포함한다. */
+export function starSpending(rows: EnhancementRow[], groups: StarLuck[], settings: LuckSettings) {
+  let spent = 0;
+  let count = 0;
+  for (const group of groups) {
+    spent += group.spent;
+    count += group.tries;
+  }
+  for (const row of rows) {
+    if (row.kind !== 'starforce' || row.result) continue;
+    const cost = enhancementCost(row, settings);
+    if (cost !== null) {
+      spent += cost;
+      count++;
+    }
+  }
+  return { spent, count };
 }

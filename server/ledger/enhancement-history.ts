@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { hexaIconPattern } from '@/contracts/hexa/schema';
 import {
+  earliestReset,
+  ENHANCEMENT_FROM,
   enhancementLevelQuerySchema,
   enhancementQuerySchema,
   enhancementResponseSchema,
@@ -13,7 +15,7 @@ import { json } from './response';
 
 // 넥슨 확률형 이력 API(history/starforce, history/potential, history/cube)를 화면과 비용 계산용 행으로 정규화한다.
 // Codex의 강화 이력 지출 작업(2026-11-11)을 옮겨 왔다.
-export const ENHANCEMENT_FROM = '2026-10-22';
+export { ENHANCEMENT_FROM };
 
 const rawRow = z
   .object({
@@ -33,7 +35,7 @@ function flagOf(v: unknown): Flag {
   const text = String(v).trim();
   if (/^(?:0|false|n|no)$/i.test(text)) return 'off';
   if (/^(?:1|true|y|yes)$/i.test(text)) return 'on';
-  if (/(?:미적용|미사용|미해당|아님|없음|않음|불가|해당\s*없음)$/.test(text)) return 'off';
+  if (/(?:미\s*적용|미\s*사용|미\s*해당|아님|없음|않음|불가|해당\s*없음)$/.test(text)) return 'off';
   if (/(?:적용|사용|해당|장비)$/.test(text)) return 'on';
   return 'unknown';
 }
@@ -109,13 +111,14 @@ const optionList = z.array(z.object({ value: z.string(), grade: z.string() }).pa
 /** 재설정 결과(등급, 나온 옵션, 부위)를 채운다. */
 function readPotentialResult(row: EnhancementRow, after: unknown) {
   const options = optionList.safeParse(after);
-  if (!options.success || !row.grade) return;
+  if (!options.success) return;
+  row.options = options.data.map((o) => o.value.slice(0, 80));
+  if (!row.grade) return;
   const reached = options.data.map((o) => grades.indexOf(o.grade.replace(/\s/g, '')) + 1);
   const best = Math.max(0, ...reached);
   // 재설정으로 등급이 내려가거나 두 단계 오르지 않는다. 다르면 읽지 못한 것으로 본다.
   if (best !== row.grade && best !== row.grade + 1) return;
   row.gradeAfter = best;
-  row.options = options.data.map((o) => o.value.slice(0, 80));
 }
 const readPart = (r: z.infer<typeof rawRow>, row: EnhancementRow) => {
   if (typeof r.item_equipment_part === 'string') row.part = r.item_equipment_part.slice(0, 40);
@@ -141,7 +144,7 @@ function normalizeCube(r: z.infer<typeof rawRow>, row: EnhancementRow) {
 
 function normalizePotential(r: z.infer<typeof rawRow>, row: EnhancementRow) {
   const type = String(r.potential_type ?? '');
-  row.level = typeof r.item_level === 'number' ? r.item_level : undefined;
+  if (type.includes('소울')) row.cube = type.slice(0, 60);
   row.additional = type.includes('에디셔널');
   if (!type.includes('잠재')) {
     row.excluded = '잠재능력 재설정이 아님 · ' + shown('potential_type', type);
@@ -158,13 +161,14 @@ function normalizePotential(r: z.infer<typeof rawRow>, row: EnhancementRow) {
   const grade = before ? grades.indexOf(before.replace(/\s/g, '')) + 1 : 0;
   row.grade = grade || undefined;
   const lines = after.success ? after.data.length : 0;
-  if (!row.level) row.excluded = '장비 레벨 없음';
-  else if (!grade) row.excluded = '재설정 전 등급 확인 불가 · ' + shown('등급', before ?? '없음');
-  else if (lines >= 1 && lines <= 3) row.rolls = 1;
+  if (lines >= 1 && lines <= 3) row.rolls = 1;
   else if (lines === 6 || lines === 9) row.rolls = lines / 3;
   else row.excluded = `재설정 결과 옵션 수 확인 불가 · ${lines}줄`;
+  if (type.includes('소울')) row.excluded = '소울 잠재 재설정';
+  else if (!row.level) row.excluded = '장비 레벨 없음';
+  else if (!grade) row.excluded = '재설정 전 등급 확인 불가 · ' + shown('등급', before ?? '없음');
   readPart(r, row);
-  if (!row.excluded) readPotentialResult(row, after.success ? after.data : null);
+  readPotentialResult(row, after.success ? after.data : null);
 }
 
 function normalizeStarforce(r: z.infer<typeof rawRow>, row: EnhancementRow) {
@@ -221,9 +225,28 @@ export function normalizeEnhancement(
     character: r.character_name,
     kind,
   };
-  if (kind === 'potential') normalizePotential(r, row);
-  else if (kind === 'cube') normalizeCube(r, row);
-  else normalizeStarforce(r, row);
+  if (kind === 'starforce') {
+    normalizeStarforce(r, row);
+    const after = r.after_starforce_count;
+    if (typeof after === 'number' && Number.isInteger(after) && after >= 0 && after <= 30)
+      row.starsAfter = after;
+  } else {
+    const level = z.number().int().min(1).max(250).safeParse(r.item_level);
+    if (level.success) row.level = level.data;
+    if (kind === 'potential') {
+      normalizePotential(r, row);
+      if (koreaDate(Date.parse(row.at)) < ENHANCEMENT_FROM) row.excluded = '비용표 이전 기록';
+    } else {
+      normalizeCube(r, row);
+    }
+    const before = optionList.safeParse(
+      row.additional ? r.before_additional_potential_option : r.before_potential_option,
+    );
+    if (before.success) row.before = before.data.map((o) => o.value.slice(0, 80));
+    row.boosted = [r.upgrade_guarantee, r.miracle_time_flag].some(
+      (flag) => /(?:판독|확인|해석)\s*불가/.test(String(flag)) || flagOf(flag) !== 'off',
+    );
+  }
   return row;
 }
 
@@ -243,10 +266,12 @@ export async function enhancementHistory(body: unknown) {
   const parsed = enhancementQuerySchema.safeParse(body);
   if (!parsed.success) return json({ error: 'API 키와 조회 날짜를 확인해 주세요.' }, 400);
   const { key, date, kind, cursor } = parsed.data;
-  if (date < ENHANCEMENT_FROM || date > koreaDate())
-    return json({ error: `현재 비용표는 ${ENHANCEMENT_FROM} 이후 기록을 지원합니다.` }, 400);
+  const today = koreaDate();
+  const min = kind === 'starforce' ? ENHANCEMENT_FROM : earliestReset(today);
+  if (date < min || date > today)
+    return json({ error: min + '부터 오늘까지 조회할 수 있어요.' }, 400);
   try {
-    const query = new URLSearchParams({ count: '100', ...(cursor ? { cursor } : { date }) });
+    const query = new URLSearchParams({ count: '1000', ...(cursor ? { cursor } : { date }) });
     const response = await nexonReader(key)(`history/${kind}?${query}`);
     const page = z
       .object({

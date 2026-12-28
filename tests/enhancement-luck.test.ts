@@ -6,8 +6,16 @@ import {
   type EnhancementRow,
 } from '@/contracts/ledger/enhancement-schema';
 import { normalizeEnhancement } from '@/server/ledger/enhancement-history';
-import { guessRestore, starforceLuck, type LuckSettings } from '@/features/income/enhancement-luck';
-import { cubeItems } from '@/features/income/cube-log';
+import {
+  starSpending,
+  longestFailures,
+  starRates,
+  guessRestore,
+  starforceLuck,
+  type LuckSettings,
+} from '@/features/income/enhancement-luck';
+import { historyRange } from '@/features/income/enhancement-range';
+import { cubeSummary, filterCubes, cubeItems } from '@/features/income/cube-log';
 import { enhancementCost } from '@/features/income/enhancement-model';
 import { expectation, seededRandom, stepRate } from '@/features/starforce/model';
 
@@ -227,4 +235,166 @@ test('results are read from the history and unclear ones only leave the comparis
     [potential.gradeAfter, potential.part, potential.options?.length],
     [4, '모자', 3],
   );
+});
+
+test('큐브와 메소 재설정의 전후 옵션, 천장·미라클·미확인 확률 제외', () => {
+  const row = (kind: 'potential' | 'cube', extra: object = {}) =>
+    normalizeEnhancement(
+      {
+        ...raw,
+        item_level: 200,
+        potential_type: '에디셔널 잠재능력',
+        cube_type: '합성 에디셔널 큐브',
+        before_additional_potential_option: [{ grade: '레어', value: '전' }],
+        after_additional_potential_option: [{ grade: '에픽', value: '후' }],
+        upgrade_guarantee: '천장 미사용',
+        miracle_time_flag: '미라클 타임 미적용',
+        ...extra,
+      },
+      kind,
+    );
+  const rows = [
+    row('cube'),
+    row('potential'),
+    row('cube', { upgrade_guarantee: '천장 사용' }),
+    row('potential', { miracle_time_flag: 1 }),
+    row('potential', { upgrade_guarantee: '판독 불가' }),
+  ];
+  for (const r of rows) assert.deepEqual([r.before, r.options], [['전'], ['후']]);
+  assert.deepEqual(
+    rows.map((r) => r.boosted),
+    [false, false, true, true, true],
+  );
+  const summary = cubeSummary(rows);
+  assert.deepEqual(summary.totals[0], { grade: 1, normal: 0, additional: 5, tries: 2, ups: 2 });
+  assert.equal(summary.spent, 33000000);
+  const old = row('potential', { date_create: '2026-10-21T14:59:59Z' });
+  assert.equal(old.excluded, '비용표 이전 기록');
+  assert.equal(cubeSummary([old]).spent, 0);
+  assert.equal(cubeItems([old])[0].total, 1);
+  assert.equal(row('potential', { date_create: '2026-10-21T15:00:00Z' }).excluded, undefined);
+  assert.equal(
+    enhancementResponseSchema.safeParse({
+      rows: [{ ...old, before: Array(10).fill('전') }],
+      cursor: '',
+    }).success,
+    false,
+  );
+});
+test('등급 상승 표와 큐브 필터는 전 등급과 실제 상승 여부를 쓴다', () => {
+  const base: EnhancementRow = {
+    kind: 'cube',
+    item: '합성 장비',
+    character: 'fixture',
+    id: '1',
+    at: at(1),
+    grade: 2,
+    gradeAfter: 2,
+    cube: '합성 큐브',
+  };
+  const rows = [
+    base,
+    { ...base, cube: '수상한 에디셔널 큐브' },
+    { ...base, cube: '수상한 큐브' },
+    { ...base, gradeAfter: 3 },
+    { ...base, grade: 3, gradeAfter: 4, character: 'fixture2' },
+    { ...base, item: '합성 장비2', gradeAfter: undefined },
+  ];
+  const filter = { item: '', character: '', cube: '', upOnly: false, hideSuspicious: true };
+  const visible = filterCubes(rows, filter);
+  assert.equal(visible.length, 4);
+  assert.deepEqual(
+    cubeSummary(visible).totals.map((g) => [g.tries, g.ups]),
+    [
+      [0, 0],
+      [2, 1],
+      [1, 1],
+      [0, 0],
+    ],
+  );
+  assert.deepEqual(
+    filterCubes(rows, { ...filter, upOnly: true, character: 'fixture', item: base.item }),
+    [rows[3]],
+  );
+  assert.deepEqual(filterCubes(rows, { ...filter, hideSuspicious: false, cube: '수상한 큐브' }), [
+    rows[2],
+  ]);
+});
+test('연속 실패는 성공, 파괴, 별 변경으로 끊기고 다른 장비와 분리된다', () => {
+  const rows = [
+    star(0, 17, 'keep'),
+    star(1, 17, 'keep', { item: '장갑' }),
+    star(2, 17, 'keep'),
+    star(3, 17, 'destroy'),
+    star(4, 17, 'keep'),
+    star(5, 17, 'success'),
+    star(6, 17, 'keep'),
+    star(7, 18, 'keep'),
+    star(8, 18, 'keep'),
+    star(9, 15, 'success', { sure: true }),
+  ].reverse();
+  assert.equal(longestFailures(rows).size, 2);
+  const [item] = starforceLuck(rows, settings);
+  assert.deepEqual(item.longest, { star: 17, count: 2 });
+  assert.equal(item.tries, 9);
+  assert.ok(!item.steps.some((s) => s.star === 15));
+  const rates = starRates(rows);
+  assert.deepEqual(
+    rates.map((r) => [r.star, r.tries]),
+    [
+      [17, 7],
+      [18, 2],
+    ],
+  );
+  assert.ok(Math.abs(rates[0].rates.reduce((sum, r) => sum + r.expected, 0) - 1) < 1e-9);
+  assert.equal(rates[0].rates[2].actual, 1 / 7);
+  assert.equal(starRates([star(1, 17, 'keep', { safeguard: true })])[0].rates[2].expected, 0);
+});
+test('최근 2년, 양 끝 포함 92일과 스타포스 시작일을 지킨다', () => {
+  const range = (from: string, to: string) => historyRange(from, to, '2026-12-28');
+  assert.equal(range('2024-12-28', '2024-12-28').requests.length, 2);
+  assert.equal(range('2024-12-27', '2024-12-28').requests.length, 0);
+  assert.equal(range('2026-09-28', '2026-12-28').error, '');
+  assert.ok(range('2026-09-27', '2026-12-28').error);
+  assert.ok(range('2026-12-28', '2026-12-29').error);
+  assert.deepEqual(
+    range('2026-10-21', '2026-10-22').requests.filter((r) => r.kind === 'starforce'),
+    [{ kind: 'starforce', date: '2026-10-22' }],
+  );
+});
+
+test('스타포스 결과가 불명확해도 비용이 확인된 시도는 지출에 더한다', () => {
+  const rows = [
+    star(1, 17, 'success', { sure: true }),
+    star(2, 17, undefined),
+    star(3, 17, 'keep', { excluded: '제외' }),
+  ];
+  const groups = starforceLuck(rows, settings);
+  assert.deepEqual(starSpending(rows, groups, settings), {
+    count: 2,
+    spent: 2 * enhancementCost(rows[0], settings)!,
+  });
+  assert.equal(starRates(rows).length, 0);
+});
+test('합성 3만 건에서 필터와 집계는 원본을 유지한다', () => {
+  const rows: EnhancementRow[] = Array.from({ length: 30000 }, (_, i) => ({
+    kind: 'cube',
+    id: String(i),
+    character: 'fixture',
+    item: '장비' + (i % 50),
+    cube: i % 2 ? '수상한 큐브' : '합성 큐브',
+    at: at(i),
+    grade: 1,
+    gradeAfter: 1,
+  }));
+  const filtered = filterCubes(rows, {
+    character: '',
+    cube: '',
+    item: '',
+    upOnly: false,
+    hideSuspicious: true,
+  });
+  assert.equal(cubeSummary(filtered).totals[0].tries, 15000);
+  assert.equal(cubeItems(filtered).length, 25);
+  assert.equal(rows[0].id, '0');
 });
