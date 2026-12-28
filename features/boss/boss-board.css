@@ -659,7 +659,8 @@
     flex-wrap: wrap;
   }
   .boss-dashboard .board-toolbar .sheet-actions button {
-    flex: 1 1 30%;
+    flex: 1 1 auto;
+    padding: 9px 12px;
     white-space: nowrap;
   }
 }

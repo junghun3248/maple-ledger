@@ -107,6 +107,7 @@
   color: var(--green);
   letter-spacing: -0.8px;
   margin: 14px 0;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 .boss-dashboard .stats small,
