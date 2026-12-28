@@ -22,6 +22,8 @@ const cubeColors: [string, string][] = [
   ['실버', '#a8b7cb'],
   ['골드', '#efb325'],
   ['소울', '#9372c6'],
+  ['프라임', '#f0cf6a'],
+  ['펄스', '#8fd3ea'],
   ['메소', '#e2a51c'],
   ['수상한 에디셔널', '#35a39b'],
   ['수상한', '#4f86c6'],
@@ -94,7 +96,7 @@ export function CubeCounts({ cubes, names = false }: { cubes: CubeCount[]; names
     <span className="cube-counts">
       {cubes.map(({ cube, count }) => (
         <span key={cube} className="cube-count" title={`${cube} ${count}개`}>
-          <CubeIcon cube={cube} size={names ? 28 : 20} />
+          <CubeIcon cube={cube} size={names ? 36 : 20} />
           <span className={names ? undefined : 'enh-sr'}>{cube}</span>
           <b>{count.toLocaleString('ko-KR')}</b>
         </span>

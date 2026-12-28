@@ -152,7 +152,7 @@ function History({ rows }: { rows: EnhancementRow[] }) {
     <Pages items={rows}>
       {(page) => (
         <div className="enh-scroll" tabIndex={0}>
-          <table className="enh-table enh-history">
+          <table className="enh-table enh-history cube-history">
             <thead>
               <tr>
                 <th>종류</th>
