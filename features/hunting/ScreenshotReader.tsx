@@ -20,11 +20,22 @@ type Side = 'b' | 'a';
  */
 type Picture = { image: HTMLImageElement; fields?: Fields };
 export function ScreenshotReader({
+  previous,
+  carried,
+  onCarry,
   onRead,
   onBusy,
+  onUncertain,
 }: {
+  /** 직전 기록의 사냥 후 값. 없으면 이어서 쓰기 버튼을 숨긴다. */
+  previous: { date: string; meso: string; fragment: string } | null;
+  /** 사냥 전 값을 직전 기록에서 가져온 상태. 사냥 후 사진 한 장만 읽는다. */
+  carried: boolean;
+  onCarry: (value: boolean) => void;
   onRead: (values: Partial<Record<'bm' | 'am' | 'bf' | 'af', string>>) => void;
   onBusy: (value: boolean) => void;
+  /** 읽은 숫자를 사용자가 한 번 더 확인해야 하는지 알린다. */
+  onUncertain: (value: boolean) => void;
 }) {
   const [pictures, setPictures] = useState<Partial<Record<Side, Picture>>>({}),
     [busy, setBusy] = useState(false),
@@ -42,16 +53,18 @@ export function ScreenshotReader({
       owned.forEach(URL.revokeObjectURL);
     };
   }, []);
-  async function recognize(next = pictures) {
-    if (running.current || !next.b || !next.a) return;
+  async function recognize(next = pictures, afterOnly = carried) {
+    if (running.current || !next.a || !(afterOnly || next.b)) return;
     running.current = true;
     setBusy(true);
     onBusy(true);
-    onRead({ bm: '', am: '', bf: '', af: '' });
+    onUncertain(true);
+    onRead(afterOnly ? { am: '', af: '' } : { bm: '', am: '', bf: '', af: '' });
     try {
       const ocr = await engine();
-      let uncertain = false;
-      for (const k of ['b', 'a'] as const) {
+      let uncertain = false,
+        assisted = false;
+      for (const k of afterOnly ? (['a'] as const) : (['b', 'a'] as const)) {
         if (!mounted.current) return;
         const p = next[k];
         if (!p) continue;
@@ -64,16 +77,20 @@ export function ScreenshotReader({
         if (!mounted.current) return;
         uncertain ||=
           result.fragmentIssue !== null || result.meso === null || result.fragment === null;
+        assisted ||= result.assisted;
         onRead(
           k === 'b'
             ? { bm: result.meso ?? '', bf: result.fragment ?? '' }
             : { am: result.meso ?? '', af: result.fragment ?? '' },
         );
       }
+      onUncertain(uncertain || assisted);
       setStatus(
         uncertain
           ? '불확실한 칸은 비웠어요. 확대 사진을 보고 직접 확인해 주세요.'
-          : '인식 완료 · 사진과 비교 후 저장하세요.',
+          : assisted
+            ? '조각 수가 조금 불확실해요. 확대 사진과 비교해 주세요.'
+            : '인식 완료 · 사진과 비교 후 저장하세요.',
       );
     } catch (e) {
       if (mounted.current) setStatus(errorMessage(e));
@@ -101,19 +118,31 @@ export function ScreenshotReader({
       if (image.width * image.height > 30000000) throw Error('사진 크기가 너무 커요.');
       if (!mounted.current) return;
       const next = { ...pictures, [k]: { image } };
+      // 사냥 전 사진을 넣으면 직전 기록 대신 그 사진을 쓴다.
+      const afterOnly = carried && k === 'a';
+      if (carried && !afterOnly) onCarry(false);
       setPictures(next);
       onRead(k === 'b' ? { bm: '', bf: '' } : { am: '', af: '' });
-      if (next.a && next.b) await recognize(next);
+      await recognize(next, afterOnly);
     } catch (e) {
       URL.revokeObjectURL(url);
       setStatus(errorMessage(e));
     }
   }
-  // Ctrl+V로 붙여 넣은 스크린샷은 사냥 전이 비어 있으면 사냥 전, 아니면 사냥 후 칸에 넣는다.
+  function carry() {
+    if (running.current) return;
+    onCarry(!carried);
+    if (carried) return;
+    // 이미 넣어 둔 사냥 후 사진이 있으면 바로 읽는다.
+    const next = pictures.a ? { a: pictures.a } : {};
+    setPictures(next);
+    void recognize(next, true);
+  }
+  // Ctrl+V로 붙여 넣은 스크린샷은 사냥 전이 비어 있으면 사냥 전, 아니면(직전 기록을 이어 쓸 때 포함) 사냥 후 칸에 넣는다.
   const pasteInto = useRef<(file: File) => void>(() => {});
   useEffect(() => {
     pasteInto.current = (file) => {
-      const side: Side = pictures.b ? 'a' : 'b';
+      const side: Side = pictures.b || carried ? 'a' : 'b';
       setStatus((side === 'b' ? '사냥 전' : '사냥 후') + ' 칸에 붙여 넣었어요.');
       void upload(side, file);
     };
@@ -150,6 +179,24 @@ export function ScreenshotReader({
     <section className="screenshot-reader" aria-label="스크린샷으로 입력">
       <h3>스크린샷으로 입력</h3>
       <CaptureGuide />
+      {previous && (
+        <div className="carry-over">
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={carried}
+            disabled={busy}
+            onClick={carry}
+          >
+            {carried ? '이어서 쓰기 취소' : '직전 기록에서 이어서 쓰기'}
+          </button>
+          <small>
+            {carried
+              ? '사냥 후 사진 한 장만 넣으면 돼요. 사냥 사이에 메소를 쓰거나 받았다면 사냥 전 사진을 새로 넣어 주세요.'
+              : `${previous.date.slice(5).replace('-', '.')} 기록의 사냥 후 값 · 메소 ${previous.meso} · 조각 ${previous.fragment}개`}
+          </small>
+        </div>
+      )}
       <div className="uploads">
         {(['b', 'a'] as const).map((k) => (
           <label
@@ -170,6 +217,14 @@ export function ScreenshotReader({
                 height={100}
                 alt={(k === 'b' ? '사냥 전' : '사냥 후') + ' 스크린샷'}
               />
+            ) : k === 'b' && carried && previous ? (
+              <em>
+                직전 기록 값
+                <br />
+                메소 {previous.meso}
+                <br />
+                조각 {previous.fragment}개
+              </em>
             ) : (
               <b>＋</b>
             )}

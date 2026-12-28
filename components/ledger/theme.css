@@ -203,6 +203,7 @@ dialog > .heading h2 {
 .starforce-page,
 .hexa-page,
 .feedback-page,
+.privacy-page,
 .live-timer-page {
   box-sizing: border-box;
   width: 100%;
@@ -213,6 +214,7 @@ dialog > .heading h2 {
   font-family: var(--font-body);
 }
 .feedback-page,
+.privacy-page,
 .live-timer-page {
   max-width: 960px;
 }
@@ -222,7 +224,8 @@ dialog > .heading h2 {
   .income-page,
   .starforce-page,
   .hexa-page,
-  .feedback-page {
+  .feedback-page,
+  .privacy-page {
     padding: 24px 16px 48px;
   }
 }
@@ -233,7 +236,12 @@ dialog > .heading h2 {
   font-size: 13px;
   text-align: center;
 }
+.site-footer p {
+  margin: 0;
+  line-height: 1.8;
+}
 .site-footer a {
+  display: inline-block;
   color: inherit;
   text-decoration: underline;
 }

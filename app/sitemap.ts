@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/hexa',
     '/starforce',
     '/feedback',
+    '/privacy',
   ].map((path) => ({
     url: 'https://maple-ledger.meso-sg.workers.dev' + path,
   }));

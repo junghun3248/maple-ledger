@@ -213,7 +213,12 @@
   font-size: 13px;
   font-weight: 600;
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   justify-content: space-between;
+}
+.hunting-page #save {
+  margin-top: 17px;
 }
 .hunting-page .text-btn {
   background: none;

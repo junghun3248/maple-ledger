@@ -12,7 +12,7 @@ import { downloadJson } from '@/lib/ledger/backup';
 import { errorMessage } from '@/lib/ledger/api';
 import { useHuntingBook } from './useHuntingBook';
 import { Calendar } from './Calendar';
-import { dateKey, total, signed } from './model';
+import { dateKey, latestRecord, money, reviewReasons, total, signed } from './model';
 import { ScreenshotReader } from './ScreenshotReader';
 type Values = Record<'bm' | 'am' | 'bf' | 'af', string>;
 const empty: Values = { bm: '', am: '', bf: '', af: '' };
@@ -25,6 +25,10 @@ export function HuntingPage() {
     [minutes, setMinutes] = useState(''),
     [memo, setMemo] = useState(''),
     [confirmed, setConfirmed] = useState(false),
+    // 스크린샷에서 읽은 숫자가 확실하지 않은 상태
+    [uncertain, setUncertain] = useState(false),
+    // 사냥 전 값을 직전 기록에서 가져온 상태
+    [carried, setCarried] = useState(false),
     [showBook, setShowBook] = useState(false),
     // 스크린샷에서 숫자를 읽는 동안에는 입력칸과 저장을 잠근다.
     [reading, setReading] = useState(false),
@@ -33,12 +37,25 @@ export function HuntingPage() {
   const form = useRef<HTMLFormElement>(null),
     file = useRef<HTMLInputElement>(null);
   const rows = book.records.filter((r) => r.date.startsWith(month));
+  const previous = editing ? null : latestRecord(book.records);
+  const reasons = reviewReasons(values, uncertain);
+  function carry(on: boolean) {
+    setCarried(on);
+    setConfirmed(false);
+    setValues((v) => ({
+      ...v,
+      bm: on && previous ? BigInt(previous.am).toLocaleString('ko-KR') : '',
+      bf: on && previous ? BigInt(previous.af).toLocaleString('ko-KR') : '',
+    }));
+  }
   function reset() {
     setEditing(null);
     setValues(empty);
     setMemo('');
     setMinutes('');
     setConfirmed(false);
+    setUncertain(false);
+    setCarried(false);
     setReaderKey((k) => k + 1);
     setReading(false);
   }
@@ -204,6 +221,16 @@ export function HuntingPage() {
               </div>
               <ScreenshotReader
                 key={readerKey}
+                previous={
+                  previous && {
+                    date: previous.date,
+                    meso: money(BigInt(previous.am)),
+                    fragment: money(BigInt(previous.af)),
+                  }
+                }
+                carried={carried}
+                onCarry={carry}
+                onUncertain={setUncertain}
                 onRead={(next) => {
                   setValues((v) => ({ ...v, ...next }));
                   setConfirmed(false);
@@ -260,17 +287,24 @@ export function HuntingPage() {
                   onChange={(e) => setMemo(e.target.value)}
                 />
               </label>
-              <label className="confirm">
-                <input
-                  type="checkbox"
-                  required
-                  checked={confirmed}
-                  onChange={(e) => setConfirmed(e.target.checked)}
-                />
-                숫자를 확인했어요.
-              </label>
+              {reasons.length > 0 && !reading && (
+                <label className="confirm">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={confirmed}
+                    onChange={(e) => setConfirmed(e.target.checked)}
+                  />
+                  <span>{reasons.join(' ')} 숫자를 확인했어요.</span>
+                </label>
+              )}
               <button id="save" className="primary" disabled={book.busy || reading}>
-                {editing ? '수정한 기록 저장' : '캘린더에 기록하기 ↗'}
+                {editing ? '수정한 기록 저장' : '확인하고 기록하기'}
+                {(difference('m') !== '—' || difference('f') !== '—') && (
+                  <span>
+                    메소 {difference('m')} · 조각 {difference('f')}
+                  </span>
+                )}
               </button>
               {editing && (
                 <button type="button" className="text-btn" onClick={reset}>
@@ -343,6 +377,8 @@ export function HuntingPage() {
           onOpened={async () => {
             // 기록을 입력하다 기록장을 열어도 입력값은 남긴다. 수정 중이던 기록은 다른 기록장 것일 수 있어 새 기록으로 바꾼다.
             setEditing(null);
+            // 이어 쓰던 값은 이전 기록장 것이라 비운다.
+            if (carried) carry(false);
             await book.load();
             if (values.bm || values.am || values.bf || values.af || minutes || memo)
               book.setStatus('기록장을 열었어요. 입력한 내용은 그대로예요. 저장을 눌러 주세요.');

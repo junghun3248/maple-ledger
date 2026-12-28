@@ -15,6 +15,42 @@
   font-size: 13px;
   color: var(--muted);
 }
+.screenshot-reader button.secondary {
+  padding: 9px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.screenshot-reader button.secondary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* 직전 기록의 사냥 후 값을 이번 사냥 전 값으로 쓰기 */
+.screenshot-reader .carry-over {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+}
+.screenshot-reader .carry-over small {
+  flex: 1 1 200px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.screenshot-reader .upload em {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 13px;
+  font-style: normal;
+  line-height: 1.6;
+  color: var(--text);
+}
 /* 찍는 법 안내 창 */
 dialog.capture-guide {
   width: min(760px, 94vw);
