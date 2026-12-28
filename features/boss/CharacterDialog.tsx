@@ -52,7 +52,7 @@ export function CharacterDialog({
           />
         </label>
         <button className="primary" disabled={busy}>
-          공식 랭킹 검색
+          캐릭터 검색
         </button>
       </form>
       <p role="status">{error}</p>

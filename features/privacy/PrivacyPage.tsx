@@ -68,7 +68,7 @@ export function PrivacyPage() {
             <b>Cloudflare</b>: 사이트 운영과 기록 저장.
           </li>
           <li>
-            <b>넥슨</b>: 캐릭터, 보스 클리어, 강화 이력, 공식 랭킹 조회. 조회에 필요한 API 키,
+            <b>넥슨</b>: Open API로 캐릭터, 보스 클리어, 강화 이력 조회. 조회에 필요한 API 키,
             캐릭터 이름과 식별값을 보내요.
           </li>
           <li>

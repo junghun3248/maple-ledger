@@ -3,6 +3,8 @@
 - [2026-12-28: 지난 2주 보스 기록 찾기](2026-12-28-boss-history-recovery.md)
 - [2026-12-28: 강화 조건 기억과 판매가 한꺼번에 입력](2026-12-28-enhance-memory-unsold-drops.md)
 - [2026-12-28: 스크린샷 폴더 연결과 새 사진 자동 감지](2026-12-28-hunt-screenshot-folder.md)
+- [2026-12-28: 보스 정산 캐릭터 검색을 공식 Open API로 변경](2026-12-28-character-search-open-api.md)
+
 - [2026-12-28: 스크린샷 여러 장 한꺼번에 등록](2026-12-28-hunt-batch-screenshots.md)
 
 - [2026-12-28: 직전 사냥 이어 쓰기, 한 번에 저장, 개인정보 안내](2026-12-28-hunt-continue-one-click.md)

@@ -8,8 +8,8 @@ import {
   type HexaResponse,
 } from '@/contracts/hexa/schema';
 import { koreaDate } from '@/lib/ledger/korea-date';
+import { findCharacter, ocidSchema, siteReader } from './character-search';
 import { NexonError, nexonReader } from './nexon-client';
-const ocidSchema = z.string().regex(/^\w{16,128}$/);
 const validOcid = (id: unknown): id is string => ocidSchema.safeParse(id).success;
 const schedulerSchema = z.object({
   character_name: z.string().optional(),
@@ -149,44 +149,25 @@ async function readHexa(read: Reader, ocid: string) {
   return hexaCores(matrix, skills);
 }
 
-const basicSchema = z.object({
-  character_name: z.string(),
-  world_name: z.string(),
-  character_class: z.string(),
-  character_level: z.number().int(),
-  character_image: z.string().nullish(),
-});
-
 /**
  * 닉네임만으로 HEXA 코어를 찾는다. 사이트 운영 키(Cloudflare Secret NEXON_API_KEY)로 조회하며
  * 키는 응답·로그에 남기지 않는다. 키가 없으면 개인 키로 불러오도록 안내한다.
  */
 export async function hexaSearch(nickname: string, siteKey: string | undefined) {
-  if (!siteKey || !/^[A-Za-z0-9_-]{32,256}$/.test(siteKey))
+  const read = siteReader(siteKey);
+  if (!read)
     return json(
       { error: '닉네임 검색을 아직 준비 중이에요. 아래 내 API 키로 불러오기를 이용해 주세요.' },
       503,
     );
-  const read = nexonReader(siteKey);
   try {
-    const id = z
-      .object({ ocid: ocidSchema })
-      .safeParse(await read('id?character_name=' + encodeURIComponent(nickname)));
-    if (!id.success) return json({ error: '캐릭터를 찾지 못했어요. 닉네임을 확인해 주세요.' }, 404);
-    const ocid = id.data.ocid;
-    const basic = basicSchema.parse(await read('character/basic?ocid=' + encodeURIComponent(ocid)));
-    const image = characterImageSchema.safeParse(basic.character_image ?? '').data;
+    const found = await findCharacter(read, nickname);
+    if (!found) return json({ error: '캐릭터를 찾지 못했어요. 닉네임을 확인해 주세요.' }, 404);
+    const { image, ...character } = found;
     return json(
       hexaSearchResponseSchema.parse({
-        character: {
-          ocid,
-          name: basic.character_name,
-          world: basic.world_name,
-          job: basic.character_class.trim(),
-          level: basic.character_level,
-          ...(image ? { image } : {}),
-        },
-        ...(await readHexa(read, ocid)),
+        character: { ...character, ...(image ? { image } : {}) },
+        ...(await readHexa(read, found.ocid)),
       }),
     );
   } catch (e) {

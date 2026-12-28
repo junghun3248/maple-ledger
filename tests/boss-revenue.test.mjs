@@ -226,7 +226,6 @@ test('missing high difficulties have distinct stable IDs and portraits', () => {
 });
 
 import { dropsFor, toggleDrop } from '../features/boss/loot.ts';
-import { parseRanking } from '../server/ledger/character-search.ts';
 test('suggestions start unacquired, saved prices survive toggles and reload', () => {
   const items = JSON.parse(readFileSync(new URL('../public/boss-items.json', import.meta.url))),
     rules = JSON.parse(readFileSync(new URL('../public/boss-drops.json', import.meta.url))).rules;
@@ -252,15 +251,15 @@ test('suggestions start unacquired, saved prices survive toggles and reload', ()
     ),
   );
 });
-test('ranking parser only returns exact nickname and validates profile URLs', () => {
-  const html =
-    '<img src="https://ssl.nexon.com/world_icon/icon_9.png" alt="엘리시움"><table><tr><td><img src="https://avatar.maplestory.nexon.com/CharacterEx/example.png"><dt><a><img src="https://ssl.nexon.com/world_icon/icon_9.png" alt="">테스트용사</a></dt><dd>히어로</dd></td><td>Lv.280</td></tr></table>';
-  const c = parseRanking(html, '테스트용사');
-  assert.equal(c.profile.world, '엘리시움');
-  assert.equal(c.profile.level, 280);
-  assert.equal(parseRanking(html, '다른용사'), null);
+test('saved character profiles reject unsafe image URLs', () => {
   const s = state();
-  s.characters[0].profile = c.profile;
+  s.characters[0].profile = {
+    world: '엘리시움',
+    job: '히어로',
+    level: 280,
+    image: 'https://avatar.maplestory.nexon.com/CharacterEx/example.png',
+    checkedAt: '2026-12-28T00:00:00.000Z',
+  };
   assert.ok(validState(s));
   s.characters[0].profile.image = 'javascript:alert(1)';
   assert.equal(validState(s), false);

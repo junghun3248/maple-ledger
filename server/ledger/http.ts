@@ -103,17 +103,20 @@ export async function POST(req: Request) {
       return json({ error: '닉네임은 한글·영문·숫자 2~12자로 입력해 주세요.' }, 400);
     if (!(await limit('character:' + ip, 15, 60000)))
       return json({ error: '검색이 많아요. 1분 뒤 다시 시도해 주세요.' }, 429);
+    // HEXA 검색과 같은 사이트 키를 쓰므로 하루 전체 검색 수도 제한한다(검색 1번에 넥슨 호출 2번).
+    if (!(await limit('character-search-day', 1000, 86400000)))
+      return json(
+        { error: '오늘 닉네임 검색이 많아 잠시 멈췄어요. 이름을 입력해 직접 추가해 주세요.' },
+        429,
+      );
     try {
-      const character = await searchCharacter(nickname);
+      const character = await searchCharacter(nickname, env.NEXON_API_KEY);
       return character
         ? json({ character })
-        : json(
-            { error: '공식 랭킹에서 찾지 못했어요. 닉네임을 확인하거나 직접 추가해 주세요.' },
-            404,
-          );
+        : json({ error: '캐릭터를 찾지 못했어요. 닉네임을 확인하거나 직접 추가해 주세요.' }, 404);
     } catch {
       return json(
-        { error: '공식 랭킹 조회가 지연되고 있어요. 잠시 후 다시 검색하거나 직접 추가해 주세요.' },
+        { error: '캐릭터 조회가 지연되고 있어요. 잠시 후 다시 검색하거나 직접 추가해 주세요.' },
         502,
       );
     }
