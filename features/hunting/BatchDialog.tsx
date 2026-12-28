@@ -6,69 +6,19 @@ import { Dialog } from '@/components/ledger/Dialog';
 import type { LedgerRecord } from '@/contracts/ledger/request';
 import { errorMessage } from '@/lib/ledger/api';
 import {
+  MAX_PHOTOS,
   pairMinutes,
   pairPhotos,
   pairReady,
   pairReasons,
   pairRecord,
-  photoTime,
-  type BatchPhoto,
+  settledPhotos,
   type PairMode,
 } from './batch-model';
+import { clock, fingerprint, readPhoto, type Photo } from './batch-photo';
 import { signed } from './model';
-import { engine, isPicture, loadPicture, manualFields, type OcrEngine, type Region } from './ocr';
+import { engine, isPicture, type Region } from './ocr';
 
-const MAX_PHOTOS = 40;
-type Photo = BatchPhoto & {
-  name: string;
-  found: boolean;
-  /** 확인용 작은 그림(전체 사진, 메소 칸, 조각 칸) */
-  thumb: string;
-  crops: { meso: string; fragment: string };
-};
-
-async function fingerprint(file: File) {
-  const bytes = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  return Array.from(new Uint8Array(bytes), (v) => v.toString(16).padStart(2, '0')).join('');
-}
-function thumbnail(image: HTMLImageElement) {
-  const canvas = document.createElement('canvas');
-  const scale = Math.min(1, 240 / image.width);
-  canvas.width = Math.max(1, Math.round(image.width * scale));
-  canvas.height = Math.max(1, Math.round(image.height * scale));
-  canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/webp', 0.8);
-}
-async function readPhoto(ocr: OcrEngine, file: File, id: string, regions: Region[] | null) {
-  const { image, url } = await loadPicture(file);
-  try {
-    const fields = regions ? manualFields(image, regions) : await ocr.detect(image);
-    // 인벤토리가 없는 사진(레벨업 자동 촬영 등)은 숫자를 읽지 않고 뺀다.
-    const found = !!(fields.meso || fields.fragment);
-    const result = found ? await ocr.read(image, fields, () => {}) : null;
-    const crop = (box: Region | null) => (box ? ocr.rawCrop(image, box).toDataURL() : '');
-    const photo: Photo = {
-      id,
-      name: file.name,
-      time: photoTime(file.name, file.lastModified),
-      meso: result?.meso ?? '',
-      fragment: result?.fragment ?? '',
-      uncertain: !!result && (result.assisted || result.fragmentIssue !== null),
-      excluded: !found,
-      found,
-      thumb: thumbnail(image),
-      crops: { meso: crop(fields.meso), fragment: crop(fields.fragment) },
-    };
-    return photo;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-const two = (n: number) => String(n).padStart(2, '0');
-const clock = (time: number) => {
-  const d = new Date(time);
-  return `${two(d.getMonth() + 1)}.${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
-};
 const comma = (v: string) => (/^\d{1,16}$/.test(v) ? BigInt(v).toLocaleString('ko-KR') : v);
 
 /**
@@ -77,6 +27,9 @@ const comma = (v: string) => (/^\d{1,16}$/.test(v) ? BigInt(v).toLocaleString('k
  */
 export function BatchDialog({
   files,
+  initial,
+  mode,
+  onMode,
   regions,
   records,
   busy,
@@ -85,16 +38,20 @@ export function BatchDialog({
   onClose,
 }: {
   files: File[];
+  /** 연결한 폴더에서 이미 읽어 둔 사진 */
+  initial: Photo[];
+  mode: PairMode;
+  onMode: (mode: PairMode) => void;
   /** 수동 위치를 쓰는 중이면 그 위치, 아니면 null(자동 탐지) */
   regions: Region[] | null;
   records: LedgerRecord[];
   busy: boolean;
   status: string;
-  onSave: (records: LedgerRecord[]) => Promise<boolean>;
+  /** done은 저장했거나 직접 빼서 더 볼 필요 없는 사진 */
+  onSave: (records: LedgerRecord[], done: Photo[]) => Promise<boolean>;
   onClose: () => void;
 }) {
-  const [photos, setPhotos] = useState<Photo[]>([]),
-    [mode, setMode] = useState<PairMode>('pairs'),
+  const [photos, setPhotos] = useState<Photo[]>(initial),
     [progress, setProgress] = useState<{ done: number; total: number } | null>(null),
     [message, setMessage] = useState(''),
     [saveFailed, setSaveFailed] = useState(false);
@@ -104,7 +61,7 @@ export function BatchDialog({
   const mounted = useRef(true),
     waiting = useRef<File[]>([]),
     running = useRef(false),
-    seen = useRef(new Set<string>());
+    seen = useRef(new Set(initial.map((p) => p.id)));
 
   async function add(list: File[]) {
     const pictures = list.filter(isPicture);
@@ -216,7 +173,12 @@ export function BatchDialog({
     const added = saving.map((h) =>
       pairRecord(h.pair, crypto.randomUUID(), h.minutes ? Number(h.minutes) : null),
     );
-    if (await onSave(added)) onClose();
+    const done = settledPhotos(
+      photos,
+      mode,
+      saving.map((h) => h.pair),
+    );
+    if (await onSave(added, done)) onClose();
     else if (mounted.current) setSaveFailed(true);
   }
 
@@ -267,7 +229,7 @@ export function BatchDialog({
                   type="radio"
                   name="hunt-batch-mode"
                   checked={mode === value}
-                  onChange={() => setMode(value)}
+                  onChange={() => onMode(value)}
                 />
                 {text}
               </label>

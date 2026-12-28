@@ -1,0 +1,85 @@
+/* 스크린샷 폴더 연결과 새 사진 미리보기 */
+.folder-watch {
+  margin: 4px 0 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.folder-watch h3 {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
+.folder-watch p {
+  margin: 0;
+  color: var(--text-2);
+}
+.folder-watch small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.folder-watch-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.folder-watch-head > div:first-child {
+  flex: 1 1 220px;
+}
+.folder-watch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.folder-watch-actions button:not(.text-btn) {
+  padding: 9px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.folder-watch-actions button.folder-watch-save {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.folder-watch-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.folder-watch .folder-watch-status:not(:empty) {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.folder-watch ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.folder-watch li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+.folder-watch li small {
+  color: var(--warning);
+}
+.folder-watch .folder-watch-single {
+  margin-top: 10px;
+}
+.folder-watch > .folder-watch-actions {
+  margin-top: 12px;
+}

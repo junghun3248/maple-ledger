@@ -10,6 +10,8 @@ export interface BatchPhoto {
   uncertain: boolean;
   excluded: boolean;
 }
+/** 한 번에 다룰 수 있는 사진 수 */
+export const MAX_PHOTOS = 40;
 /** pairs: 사냥마다 전·후 두 장. chain: 쉬지 않고 이어서 사냥해 앞 사냥의 후 사진이 다음 사냥의 전 사진이 된다. */
 export type PairMode = 'pairs' | 'chain';
 export type PhotoPair = { before: BatchPhoto; after: BatchPhoto };
@@ -44,6 +46,29 @@ export function pairPhotos(photos: BatchPhoto[], mode: PairMode) {
     pairs.push({ before: used[i], after: used[i + 1] });
   const paired = mode === 'pairs' ? used.length % 2 === 0 : used.length !== 1;
   return { pairs, single: paired ? null : used[used.length - 1] };
+}
+
+/**
+ * 저장한 뒤 더 볼 필요 없는 사진. 뺀 사진과, 들어간 짝이 모두 저장된 사진이다.
+ * 이어서 사냥할 때 마지막 사진은 다음 사냥의 전 사진이 되므로 남긴다.
+ */
+export function settledPhotos<T extends BatchPhoto>(
+  photos: T[],
+  mode: PairMode,
+  saved: PhotoPair[],
+) {
+  const { pairs, single } = pairPhotos(photos, mode);
+  const isSaved = ({ before, after }: PhotoPair) =>
+    saved.some((s) => s.before.id === before.id && s.after.id === after.id);
+  const keep = new Set<string>();
+  if (single) keep.add(single.id);
+  for (const pair of pairs)
+    if (!isSaved(pair)) {
+      keep.add(pair.before.id);
+      keep.add(pair.after.id);
+    }
+  if (mode === 'chain' && pairs.length) keep.add(pairs[pairs.length - 1].after.id);
+  return photos.filter((p) => p.excluded || !keep.has(p.id));
 }
 
 const DAY = 1440;
