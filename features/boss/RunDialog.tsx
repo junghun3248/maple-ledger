@@ -3,6 +3,8 @@ import { useState } from 'react';
 import Image from 'next/image';
 import type { Run, Drop, ItemDefinition } from '@/contracts/boss/state';
 import { Dialog } from '@/components/ledger/Dialog';
+import { useItemIcons } from '@/hooks/useItemIcons';
+import { DropIcon } from './DropIcon';
 import { money, settle } from './model';
 import { BOX_REWARDS as rewards, dropsFor, isBoxReward, toggleDrop, toggleBoxReward } from './loot';
 export function RunDialog({
@@ -24,6 +26,7 @@ export function RunDialog({
     [all, setAll] = useState(false),
     [search, setSearch] = useState(''),
     [custom, setCustom] = useState('');
+  const icons = useItemIcons();
   const suggested = all
     ? items.filter((i) => i.name.includes(search))
     : dropsFor(run, items, rules).filter((d) => !isBoxReward(d));
@@ -166,7 +169,7 @@ export function RunDialog({
                 onClick={() => field(d.id, { selected: false })}
                 aria-label={d.name + ' 획득 취소'}
               >
-                {d.icon && <Image src={d.icon} alt="" width={36} height={36} unoptimized />}✓
+                <DropIcon drop={d} icons={icons} size={36} />✓
               </button>
               <div>{d.name}</div>
               <label>

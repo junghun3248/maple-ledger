@@ -43,8 +43,29 @@ export type StarLuck = Group & {
   steps: StarStep[];
 };
 
-const byTime = (a: EnhancementRow, b: EnhancementRow) => Date.parse(a.at) - Date.parse(b.at);
 const groupKey = (row: EnhancementRow) => JSON.stringify([row.character, row.item]);
+/** 앞 시도의 결과 별이 다음 시도의 시작 별로 이어지는 횟수 */
+function linked(rows: EnhancementRow[]) {
+  const last = new Map<string, number | undefined>();
+  let count = 0;
+  for (const row of rows) {
+    const id = groupKey(row);
+    if (row.stars !== undefined && last.get(id) === row.stars) count++;
+    last.set(id, row.starsAfter);
+  }
+  return count;
+}
+/**
+ * 스타포스 시도를 한 순서대로 놓는다. 같은 시각의 시도는 받은 순서와 거꾸로 중
+ * 별이 자연스럽게 이어지는 쪽을 고른다.
+ */
+export function inOrder(rows: EnhancementRow[]) {
+  const byTime = (a: EnhancementRow, b: EnhancementRow) => Date.parse(a.at) - Date.parse(b.at);
+  const stars = rows.filter((r) => r.kind === 'starforce');
+  const given = [...stars].sort(byTime);
+  const reversed = [...stars].reverse().sort(byTime);
+  return linked(reversed) >= linked(given) ? reversed : given;
+}
 
 function eventOf(row: EnhancementRow): StarforceEvent {
   if (row.discount && row.destroyCut) return 'shining';
@@ -56,7 +77,7 @@ function eventOf(row: EnhancementRow): StarforceEvent {
 export function guessRestore(rows: EnhancementRow[]) {
   const last = new Map<string, EnhancementRow>();
   let restore = 12;
-  for (const row of rows.filter((r) => r.kind === 'starforce').sort(byTime)) {
+  for (const row of inOrder(rows)) {
     const before = last.get(groupKey(row));
     if (before?.result === 'destroy' && row.stars !== undefined && row.stars <= before.stars!)
       restore = Math.max(restore, row.stars);
@@ -80,7 +101,7 @@ export function starforceLuck(rows: EnhancementRow[], settings: LuckSettings): S
     }
     return sums;
   };
-  for (const row of rows.filter((r) => r.kind === 'starforce' && r.result).sort(byTime)) {
+  for (const row of inOrder(rows).filter((r) => r.result && !r.unclear)) {
     const cost = enhancementCost(row, settings);
     const star = row.stars;
     if (cost === null || star === undefined) continue;
@@ -158,7 +179,7 @@ export function starforceLuck(rows: EnhancementRow[], settings: LuckSettings): S
 export function longestFailures(rows: EnhancementRow[]) {
   const best = new Map<string, { star: number; count: number }>();
   const current = new Map<string, { star: number; count: number }>();
-  for (const row of rows.filter((r) => r.kind === 'starforce').sort(byTime)) {
+  for (const row of inOrder(rows)) {
     const id = groupKey(row);
     if (row.result !== 'keep' || row.stars === undefined || row.excluded) {
       current.delete(id);
@@ -185,8 +206,8 @@ export function starRates(rows: EnhancementRow[]) {
   >();
   for (const row of rows) {
     const star = row.stars;
-    if (row.kind !== 'starforce' || row.excluded || row.sure || !row.result || star === undefined)
-      continue;
+    if (row.kind !== 'starforce' || !row.result || star === undefined) continue;
+    if (row.excluded || row.unclear || row.sure) continue;
     const step = steps.get(star) ?? {
       star,
       tries: 0,
@@ -240,7 +261,7 @@ export function starSpending(rows: EnhancementRow[], groups: StarLuck[], setting
     count += group.tries;
   }
   for (const row of rows) {
-    if (row.kind !== 'starforce' || row.result) continue;
+    if (row.kind !== 'starforce' || (row.result && !row.unclear)) continue;
     const cost = enhancementCost(row, settings);
     if (cost !== null) {
       spent += cost;

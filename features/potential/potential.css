@@ -36,3 +36,11 @@
 .potential-page .starforce-note a {
   text-decoration: underline;
 }
+.potential-page .pt-parts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.potential-page .pt-parts img {
+  object-fit: contain;
+}

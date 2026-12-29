@@ -47,6 +47,14 @@
   color: var(--text);
   padding: 8px 10px;
 }
+.weapon-stats-job {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.weapon-stats-job img {
+  object-fit: contain;
+}
 .weapon-stats-scroll {
   overflow-x: auto;
 }

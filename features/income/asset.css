@@ -46,6 +46,13 @@
   margin: 6px 0 14px;
   font-size: 22px;
 }
+.goal-icon {
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+  object-fit: contain;
+  vertical-align: middle;
+}
 .goal-hero-empty {
   display: flex;
   flex-wrap: wrap;
@@ -145,6 +152,11 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
+}
+/* 페이지 제목용 여백(.income-page header)이 카드 제목에 붙지 않게 한다. */
+.goal-grid .goal-card header {
+  margin: 0;
+  padding: 0;
 }
 .goal-card header strong {
   font-size: 15px;

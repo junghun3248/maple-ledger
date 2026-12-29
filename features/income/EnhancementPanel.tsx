@@ -6,6 +6,7 @@ import type { EnhancementRow } from '@/contracts/ledger/enhancement-schema';
 import { EnhancementQuery } from './EnhancementQuery';
 import { Tabs } from 'radix-ui';
 import type { AssetSettings } from '@/contracts/ledger/finance-schema';
+import { useItemIcons } from '@/hooks/useItemIcons';
 import { errorMessage } from '@/lib/ledger/api';
 import { money } from '@/lib/ledger/format';
 import {
@@ -26,9 +27,8 @@ import {
 } from './enhancement-memory';
 import './enhancement.css';
 
-const bossItemsSchema = z.array(z.object({ name: z.string(), icon: z.string() }));
-/** 장비 이름 → `public/equip-icons`의 그림 번호 */
-const equipIconsSchema = z.record(z.string(), z.number().int());
+/** 장비 레벨 → 그 레벨의 장비 이름들 (`public/equip-levels.json`) */
+const equipLevelsSchema = z.record(z.string(), z.array(z.string()));
 const mvpLabels = ['없음', '실버 3%', '골드 5%', '다이아 이상 10%'];
 
 /** 넥슨 스타포스·큐브 이력을 장비별로 보여 주고, 쓴 메소를 계산해 기록에서 뺀다. */
@@ -49,9 +49,13 @@ export function EnhancementPanel({
   const [memory, setMemory] = useState(() =>
     book ? readEnhancementMemory(localStorage, book) : null,
   );
-  const [levels, setLevels] = useState<Record<string, number>>(memory?.levels || {});
+  const [typed, setTyped] = useState<Record<string, number>>(memory?.levels || {});
   // 장착 장비에서 자동으로 찾은 레벨. 직접 입력하는 동안 입력란이 사라지지 않도록 따로 둔다.
-  const [found, setFound] = useState<Record<string, number>>({});
+  const [equipped, setEquipped] = useState<Record<string, number>>({});
+  // 게임의 장비 목록에서 이름으로 찾은 레벨. 장착하지 않은 장비도 계산할 수 있다.
+  const [known, setKnown] = useState<Record<string, number>>({});
+  const found = useMemo(() => ({ ...known, ...equipped }), [known, equipped]);
+  const levels = useMemo(() => ({ ...typed, ...found }), [typed, found]);
   const [mvp, setMvp] = useState(memory?.mvp ?? 0);
   const [pc, setPc] = useState(memory?.pc ?? false);
   const [huntIncluded, setHuntIncluded] = useState(false);
@@ -59,31 +63,24 @@ export function EnhancementPanel({
   const [showGain, setShowGain] = useState(true);
   const [restoreTo, setRestoreTo] = useState(12);
   const [prices, setPrices] = useState<Record<string, number>>(memory?.prices || {});
-  // 장비 이름별 그림: 장착 장비에서 찾은 것(기억함)과 사이트에 있는 보스·강화 장비 그림
+  // 장비 이름별 그림: 장착 장비에서 찾은 것(기억함)과 사이트에 있는 그림
   const [icons, setIcons] = useState<Record<string, string>>(memory?.icons || {});
-  const [bossIcons, setBossIcons] = useState<Record<string, string>>({});
-  const [equipIcons, setEquipIcons] = useState<Record<string, string>>({});
+  const siteIcons = useItemIcons();
   const [applied, setApplied] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    fetch('/boss-items.json')
+    fetch('/equip-levels.json')
       .then((response) => response.json())
       .then((data) => {
-        const items = bossItemsSchema.parse(data);
+        const groups = Object.entries(equipLevelsSchema.parse(data));
         if (mounted.current)
-          setBossIcons(Object.fromEntries(items.map(({ name, icon }) => [name, icon])));
-      })
-      .catch(() => {});
-    fetch('/equip-icons.json')
-      .then((response) => response.json())
-      .then((data) => {
-        const items = Object.entries(equipIconsSchema.parse(data));
-        if (mounted.current)
-          setEquipIcons(
-            Object.fromEntries(items.map(([name, id]) => [name, `/equip-icons/${id}.png`])),
+          setKnown(
+            Object.fromEntries(
+              groups.flatMap(([level, names]) => names.map((name) => [name, Number(level)])),
+            ),
           );
       })
       .catch(() => {});
@@ -93,7 +90,7 @@ export function EnhancementPanel({
   }, []);
 
   const settings = { levels, mvp, pc, huntIncluded };
-  const itemIcons = { ...equipIcons, ...bossIcons, ...icons };
+  const itemIcons = { ...siteIcons, ...icons };
   // 큐브 아이템은 메소가 들지 않아 비용 계산에서 뺀다.
   const saved = useMemo(() => enhancementDays(assets.expenses), [assets.expenses]);
   const { paid, total, counted, missingItems, excludedGroups } = useMemo(() => {
@@ -187,8 +184,7 @@ export function EnhancementPanel({
         setMessage={setMessage}
         setLoading={setWorking}
         onLoaded={(all, levels, icons) => {
-          setFound(levels);
-          setLevels((old) => ({ ...old, ...levels }));
+          setEquipped(levels);
           setIcons((old) => ({ ...old, ...icons }));
           rememberView({ prices, icons });
           setRows(all);
@@ -260,7 +256,7 @@ export function EnhancementPanel({
           )}
           {missingItems.length > 0 && (
             <div className="enh-levels">
-              <p>장착 중이 아니라 레벨을 못 찾은 장비예요. 레벨을 입력하면 계산에 포함돼요.</p>
+              <p>레벨을 못 찾은 장비예요. 레벨을 입력하면 계산에 포함돼요.</p>
               {missingItems.map((item) => (
                 <label key={item}>
                   {item}
@@ -269,8 +265,8 @@ export function EnhancementPanel({
                     min="10"
                     max="250"
                     placeholder="레벨"
-                    value={levels[item] || ''}
-                    onChange={(e) => setLevels({ ...levels, [item]: Number(e.target.value) })}
+                    value={typed[item] || ''}
+                    onChange={(e) => setTyped({ ...typed, [item]: Number(e.target.value) })}
                   />
                 </label>
               ))}

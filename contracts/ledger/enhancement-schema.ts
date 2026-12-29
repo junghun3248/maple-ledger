@@ -39,6 +39,8 @@ export const enhancementRowSchema = z.object({
   // 아래는 결과를 보여 줄 때만 쓴다.
   /** 스타포스 결과. 읽지 못하면 비운다. */
   result: z.enum(['success', 'keep', 'destroy']).optional(),
+  /** 결과는 알지만 그때의 확률을 몰라 평균과 비교하지 않는 시도 */
+  unclear: z.boolean().optional(),
   /** 이벤트 파괴 확률 감소율, 흔적 복구 할인율(0~1) */
   destroyCut: z.number().min(0).max(1).optional(),
   restoreCut: z.number().min(0).max(1).optional(),

@@ -72,21 +72,25 @@ function rateOf(value: unknown) {
   return rate >= 0 && rate <= 1 ? rate : null;
 }
 
-/**
- * 평균과 비교하는 데 필요한 스타포스 결과를 채운다.
- * 결과나 이벤트를 확실히 읽지 못하면 result를 비워 비교에서만 뺀다(비용 계산은 그대로).
- */
-function readStarResult(
-  r: z.infer<typeof rawRow>,
-  row: EnhancementRow,
-  events: z.infer<typeof eventList>,
-) {
+/** 성공·유지·파괴. 비용이나 이벤트를 몰라도 결과는 따로 읽고, 확실하지 않으면 비운다. */
+function starResult(r: z.infer<typeof rawRow>, stars: number | undefined) {
   const text = String(r.item_upgrade_result ?? '');
   const after = r.after_starforce_count;
-  if (row.stars === undefined) return;
+  if (stars === undefined || /복구|전승/.test(text)) return undefined;
+  if (/파괴/.test(text) && !/방지/.test(text)) return 'destroy';
+  if (typeof after !== 'number') return undefined;
+  // 1+1 이벤트는 한 번에 두 별이 오른다.
+  if (after === stars + 1 || after === stars + 2) return 'success';
+  return after === stars ? 'keep' : undefined;
+}
+
+/** 평균과 비교할 때 쓰는 이벤트 확률을 채운다. 확실히 읽지 못하면 비교에서만 뺀다. */
+function readStarEvents(row: EnhancementRow, events: z.infer<typeof eventList>) {
+  if (row.stars === undefined || !row.result) return;
   let destroyCut = 0;
   let restoreCut = 0;
   let sure = false;
+  row.unclear = true;
   for (const event of events) {
     const success = rateOf(event.success_rate);
     const cut = rateOf(event.destroy_decrease_rate);
@@ -101,10 +105,8 @@ function readStarResult(
     destroyCut = Math.max(destroyCut, cut);
     restoreCut = Math.max(restoreCut, restore);
   }
-  if (/파괴/.test(text) && !/방지/.test(text)) row.result = 'destroy';
-  else if (after === row.stars + 1) row.result = 'success';
-  else if (after === row.stars) row.result = 'keep';
-  if (row.result) Object.assign(row, { destroyCut, restoreCut, sure });
+  delete row.unclear;
+  Object.assign(row, { destroyCut, restoreCut, sure });
 }
 
 const optionList = z.array(z.object({ value: z.string(), grade: z.string() }).passthrough()).max(9);
@@ -175,6 +177,7 @@ function normalizeStarforce(r: z.infer<typeof rawRow>, row: EnhancementRow) {
   const stars = r.before_starforce_count;
   if (typeof stars === 'number' && Number.isInteger(stars) && stars >= 0 && stars < 30)
     row.stars = stars;
+  row.result = starResult(r, row.stars);
   row.discount = 0;
   const reasons: string[] = [];
   if (row.stars === undefined) reasons.push(shown('강화 전 별 수', stars));
@@ -210,7 +213,7 @@ function normalizeStarforce(r: z.infer<typeof rawRow>, row: EnhancementRow) {
       else if (applies) row.discount = Math.max(row.discount, percent / 100);
     }
   if (reasons.length) row.excluded = reasons.join(' / ').slice(0, 150);
-  else readStarResult(r, row, events.data ?? []);
+  else readStarEvents(row, events.data ?? []);
 }
 
 export function normalizeEnhancement(

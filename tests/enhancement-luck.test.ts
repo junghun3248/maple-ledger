@@ -7,6 +7,7 @@ import {
 } from '@/contracts/ledger/enhancement-schema';
 import { normalizeEnhancement } from '@/server/ledger/enhancement-history';
 import {
+  inOrder,
   starSpending,
   longestFailures,
   starRates,
@@ -214,7 +215,10 @@ test('results are read from the history and unclear ones only leave the comparis
   );
   assert.equal(read({ before_starforce_count: 15, after_starforce_count: 16 }).sure, true);
   const unclear = read({ starforce_event_list: [{ plus_value: 1 }] });
-  assert.equal(unclear.result, undefined);
+  assert.deepEqual([unclear.result, unclear.unclear], ['success', true]);
+  const paid = read({ upgrade_item: '스타포스 강화권 사용' });
+  assert.equal(paid.result, 'success', 'the result is known even without a meso cost');
+  assert.ok(paid.excluded);
   assert.equal(unclear.excluded, undefined, 'cost still counts');
   const potential = normalizeEnhancement(
     {
@@ -397,4 +401,24 @@ test('합성 3만 건에서 필터와 집계는 원본을 유지한다', () => {
   assert.equal(cubeSummary(filtered).totals[0].tries, 15000);
   assert.equal(cubeItems(filtered).length, 25);
   assert.equal(rows[0].id, '0');
+});
+
+test('tries in the same minute keep the order in which the stars connect', () => {
+  const time = at(0);
+  const tries = [
+    star(1, 17, 'success', { starsAfter: 18, at: time }),
+    star(2, 18, 'keep', { starsAfter: 18, at: time }),
+    star(3, 18, 'success', { starsAfter: 19, at: time }),
+  ];
+  const ids = (rows: EnhancementRow[]) => inOrder(rows).map((r) => r.id);
+  assert.deepEqual(ids(tries), ['1', '2', '3']);
+  assert.deepEqual(ids([...tries].reverse()), ['1', '2', '3']);
+  assert.equal(starforceLuck([...tries].reverse(), settings)[0].to, 19);
+});
+
+test('tries with an unknown event chance count as spending but not in the comparison', () => {
+  const rows = [star(1, 17, 'success', { unclear: true })];
+  const groups = starforceLuck(rows, settings);
+  assert.deepEqual([groups.length, starRates(rows).length], [0, 0]);
+  assert.equal(starSpending(rows, groups, settings).count, 1);
 });

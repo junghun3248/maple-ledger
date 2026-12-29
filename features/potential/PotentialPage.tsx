@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { PageHeading } from '@/components/ledger/PageHeading';
@@ -16,6 +17,7 @@ import {
   luck,
   partsOf,
   type Mode,
+  type PartKey,
   type Plan,
   type StatKey,
 } from './model';
@@ -81,6 +83,21 @@ function chanceText(p: number) {
   const once = `${count(1 / p)}번 중 1번`;
   return p >= 0.0001 ? `${(p * 100).toFixed(p >= 0.01 ? 2 : 3)}% (${once})` : once;
 }
+
+/** 부위마다 대표 장비 그림(`public/equip-icons`의 번호) */
+const partIcons: Record<PartKey, number> = {
+  weapon: 1302355,
+  secondary: 1353504,
+  emblem: 1190301,
+  hat: 1005980,
+  top: 1042433,
+  bottom: 1062285,
+  shoes: 1073629,
+  gloves: 1082760,
+  cape: 1103433,
+  ring: 1113055,
+  heart: 1672099,
+};
 
 export function PotentialPage() {
   const ledger = useAssetLedger();
@@ -189,7 +206,7 @@ export function PotentialPage() {
           </div>
           <div className="sf-option">
             <span>부위</span>
-            <div className="sf-segment" role="group" aria-label="부위">
+            <div className="sf-segment pt-parts" role="group" aria-label="부위">
               {partsOf(plan.mode).map((p) => (
                 <button
                   key={p.key}
@@ -197,6 +214,13 @@ export function PotentialPage() {
                   aria-pressed={plan.part === p.key}
                   onClick={() => update({ part: p.key })}
                 >
+                  <Image
+                    src={`/equip-icons/${partIcons[p.key]}.png`}
+                    width={28}
+                    height={28}
+                    alt=""
+                    unoptimized
+                  />
                   {p.name}
                 </button>
               ))}

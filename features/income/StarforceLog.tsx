@@ -9,6 +9,7 @@ import { RESTORE_TARGETS } from '@/features/starforce/model';
 import { money } from '@/lib/ledger/format';
 import { ItemIcon } from './EnhanceIcons';
 import {
+  inOrder,
   starSpending,
   starRates,
   starforceLuck,
@@ -142,13 +143,7 @@ export function StarforceLog({
   const [view, setView] = useState('summary');
   const [filter, setFilter] = useState(initial);
   const [order, setOrder] = useState<StarOrder>('spent');
-  const all = useMemo(
-    () =>
-      rows
-        .filter((r) => r.kind === 'starforce')
-        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
-    [rows],
-  );
+  const all = useMemo(() => inOrder(rows).reverse(), [rows]);
   const choices = useMemo(
     () => ({
       item: [...new Set(all.map((r) => r.item))],
@@ -178,9 +173,9 @@ export function StarforceLog({
   const total = stars.reduce((sum, g) => sum + g.gain, 0);
   const counts = resultKeys.map((key) => ({
     key,
-    count: tries.filter((r) => !r.excluded && r.result === key).length,
+    count: tries.filter((r) => r.result === key).length,
   }));
-  const skipped = tries.filter((r) => !r.excluded && !r.result).length;
+  const skipped = tries.filter((r) => !r.excluded && (!r.result || r.unclear)).length;
   if (!all.length) return <p className="enh-note">이 기간에 스타포스 이력이 없어요.</p>;
 
   return (
@@ -392,7 +387,7 @@ export function StarforceLog({
           시도할 때마다 그때의 확률·할인·파괴 방지로 평균 비용을 구해 실제로 쓴 메소와 비교해요.
           파괴되면 고른 방법의 복구비와 장비 가격도 쓴 메소에 넣어요. 이름이 같은 장비는 하나로
           합쳐요.
-          {skipped > 0 && ` 결과를 읽지 못한 ${skipped}건은 비교에서 뺐어요.`}
+          {skipped > 0 && ` 결과나 이벤트 확률을 읽지 못한 ${skipped}건은 비교에서 뺐어요.`}
         </p>
       </details>
     </section>

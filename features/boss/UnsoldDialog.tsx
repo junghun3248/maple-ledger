@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
-import Image from 'next/image';
 import type { BossState } from '@/contracts/boss/state';
 import { Dialog } from '@/components/ledger/Dialog';
+import { useItemIcons } from '@/hooks/useItemIcons';
+import { DropIcon } from './DropIcon';
 import { money } from './model';
 import { unsoldGroups, unsoldShare } from './unsold';
 import './unsold.css';
@@ -43,6 +44,7 @@ export function UnsoldDialog({
 }) {
   const [prices, setPrices] = useState<Record<string, string>>({}),
     [failed, setFailed] = useState(false);
+  const icons = useItemIcons();
   const groups = unsoldGroups(state);
   const rows = groups.flatMap((g) => g.drops);
   const filled = rows.filter((row) => prices[row.key]);
@@ -61,7 +63,7 @@ export function UnsoldDialog({
       {groups.map((group) => (
         <section key={group.name}>
           <div className="unsold-item">
-            {group.icon && <Image src={group.icon} alt="" width={32} height={32} unoptimized />}
+            <DropIcon drop={group} icons={icons} size={32} />
             <h3>
               {group.name}
               {group.drops.length > 1 && <small> {group.drops.length}건</small>}

@@ -1,13 +1,14 @@
 'use client';
 import Image from 'next/image';
 import { Star } from 'lucide-react';
-import bossItems from '@/public/boss-items.json';
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeading } from '@/components/ledger/PageHeading';
 import { BookDialog } from '@/components/ledger/BookDialog';
 import { EnhanceTabs } from '@/components/ledger/EnhanceTabs';
 import { useAssetLedger } from '@/features/income/useAssetLedger';
 import { MVP_DISCOUNTS } from '@/features/income/enhancement-model';
+import { useItemIcons } from '@/hooks/useItemIcons';
+import { itemIconFor } from '@/lib/ledger/item-icon';
 import { koreaDate } from '@/lib/ledger/korea-date';
 import { money } from '@/lib/ledger/format';
 import {
@@ -26,7 +27,6 @@ import './starforce.css';
 
 const STORAGE = 'maple-starforce-v2';
 
-const itemIcons = new Map(bossItems.map(({ name, icon }) => [name, icon]));
 /** 자주 강화하는 장비(레벨만 정한다) */
 const presets: { level: number; items: string[] }[] = [
   { level: 140, items: ['마이스터링', '데이브레이크 펜던트'] },
@@ -131,6 +131,7 @@ const count = (n: number) =>
 const percent = (n: number) => `${(n * 100).toFixed(n < 0.1 ? 2 : 1)}%`;
 
 export function StarforcePage() {
+  const itemIcons = useItemIcons();
   const ledger = useAssetLedger();
   const [saved, setSaved] = useState<Saved>(defaults);
   const [loaded, setLoaded] = useState(false);
@@ -280,7 +281,7 @@ export function StarforcePage() {
                 <b>Lv. {g.level}</b>
                 <div>
                   {g.items.map((item) => {
-                    const icon = itemIcons.get(item);
+                    const icon = itemIconFor(item, itemIcons);
                     return (
                       <button
                         key={item}

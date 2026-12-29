@@ -2,6 +2,8 @@
 import { useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ledger/Dialog';
 import { money } from '@/lib/ledger/format';
+import { useItemIcons } from '@/hooks/useItemIcons';
+import { itemIconFor } from '@/lib/ledger/item-icon';
 import { koreaDate } from '@/lib/ledger/korea-date';
 import type { LedgerRecord } from '@/contracts/ledger/request';
 import type { BossState } from '@/contracts/boss/state';
@@ -25,6 +27,15 @@ const quickAmounts = [
   ['+100억', 10000000000n],
 ] as const;
 const shortDate = (date: string) => `${Number(date.slice(5, 7))}.${Number(date.slice(8))}`;
+
+/** 목표 이름에 적은 장비 그림. 모르는 이름이면 아무것도 그리지 않는다. */
+function GoalIcon({ name, icons }: { name: string; icons: Record<string, string> }) {
+  const src = itemIconFor(name, icons);
+  if (!src) return null;
+  // 작은 정적 그림이라 이미지 최적화가 필요 없다.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="goal-icon" src={src} alt="" />;
+}
 
 function Bar({ percent, label }: { percent: number; label: string }) {
   return (
@@ -65,6 +76,7 @@ export function NextGoalCard({
   onOpen?: () => void;
   onCreate: () => void;
 }) {
+  const icons = useItemIcons();
   const today = koreaDate();
   const earnedFor = goalEarnings(ledger.records, ledger.bosses, today, ledger.expenses);
   const goal = nextGoal(goals, earnedFor);
@@ -90,7 +102,10 @@ export function NextGoalCard({
           </button>
         )}
       </div>
-      <h2>{goal.name}</h2>
+      <h2>
+        <GoalIcon name={goal.name} icons={icons} />
+        {goal.name}
+      </h2>
       <div className="goal-flow">
         <div>
           <small>{shortDate(goal.startDate ?? today)}부터 모은 메소</small>
@@ -236,6 +251,7 @@ export function GoalsPanel({
   setCreating: (v: boolean) => void;
 }) {
   const [editing, setEditing] = useState<Goal | null>(null);
+  const icons = useItemIcons();
   const today = koreaDate();
   const earnedFor = goalEarnings(ledger.records, ledger.bosses, today, ledger.expenses);
   const sorted = assets.goals.slice().sort((a, b) => a.priority - b.priority);
@@ -297,7 +313,10 @@ export function GoalsPanel({
                 data-reached={p.reached || undefined}
               >
                 <header>
-                  <strong>{g.name}</strong>
+                  <strong>
+                    <GoalIcon name={g.name} icons={icons} />
+                    {g.name}
+                  </strong>
                   {!g.active ? (
                     <span className="goal-badge">일시정지</span>
                   ) : p.reached ? (
@@ -353,7 +372,8 @@ export function GoalsPanel({
             {done.map((g) => (
               <li key={g.id}>
                 <span>
-                  ✓ {g.name} <small>{money(g.amount)} 메소</small>
+                  <GoalIcon name={g.name} icons={icons} />✓ {g.name}{' '}
+                  <small>{money(g.amount)} 메소</small>
                 </span>
                 <span>
                   <button className="quiet" onClick={() => void update(g.id, { completed: false })}>

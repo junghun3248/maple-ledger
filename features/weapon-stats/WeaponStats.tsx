@@ -1,13 +1,20 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import type { WeaponStatsSnapshot } from '@/contracts/weapon-stats/schema';
 import { jobWeaponStat } from '@/lib/weapon-stats/job-stat';
+import { jobWeaponIcon } from '@/lib/weapon-stats/job-weapon';
 
 const number = new Intl.NumberFormat('ko-KR');
 const percentage = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const rate = (count: number, total: number) =>
   total > 0 ? percentage.format((count / total) * 100) + '%' : '—';
+
+function JobWeapon({ job }: { job: string }) {
+  const src = jobWeaponIcon(job);
+  return src ? <Image src={src} width={28} height={28} alt="" unoptimized /> : null;
+}
 
 export function WeaponStats({ stats }: { stats?: WeaponStatsSnapshot }) {
   const [query, setQuery] = useState('');
@@ -73,7 +80,12 @@ export function WeaponStats({ stats }: { stats?: WeaponStatsSnapshot }) {
             <tbody>
               {rows.map(({ job, liberated, genesis, destiny, attack, magic }) => (
                 <tr key={job}>
-                  <th scope="row">{job}</th>
+                  <th scope="row">
+                    <span className="weapon-stats-job">
+                      <JobWeapon job={job} />
+                      {job}
+                    </span>
+                  </th>
                   <td>{number.format(liberated)}</td>
                   <td>{number.format(genesis + destiny)}</td>
                   <td>

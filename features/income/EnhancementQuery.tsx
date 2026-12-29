@@ -74,6 +74,8 @@ export function EnhancementQuery({
     setMessage('');
     try {
       const all: EnhancementRow[] = [];
+      // 페이지가 겹쳐 같은 이력이 두 번 와도 한 번만 센다.
+      const ids = new Set<string>();
       let calls = 0;
       let done = 0;
       const total = requests.length + 1;
@@ -88,7 +90,12 @@ export function EnhancementQuery({
           const page = enhancementResponseSchema.parse(
             await ledgerRequest('enhancement-history', { key: apiKey, date, kind, cursor }, signal),
           );
-          all.push(...page.rows);
+          for (const row of page.rows) {
+            const id = `${row.kind}:${row.id}`;
+            if (ids.has(id)) continue;
+            ids.add(id);
+            all.push(row);
+          }
           if (page.cursor && seen.has(page.cursor))
             throw Error('같은 이력이 반복돼 조회를 멈췄어요. 아직 저장하지 않았어요.');
           seen.add(page.cursor);
