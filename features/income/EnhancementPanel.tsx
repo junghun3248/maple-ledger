@@ -27,6 +27,8 @@ import {
 import './enhancement.css';
 
 const bossItemsSchema = z.array(z.object({ name: z.string(), icon: z.string() }));
+/** 장비 이름 → `public/equip-icons`의 그림 번호 */
+const equipIconsSchema = z.record(z.string(), z.number().int());
 const mvpLabels = ['없음', '실버 3%', '골드 5%', '다이아 이상 10%'];
 
 /** 넥슨 스타포스·큐브 이력을 장비별로 보여 주고, 쓴 메소를 계산해 기록에서 뺀다. */
@@ -57,9 +59,10 @@ export function EnhancementPanel({
   const [showGain, setShowGain] = useState(true);
   const [restoreTo, setRestoreTo] = useState(12);
   const [prices, setPrices] = useState<Record<string, number>>(memory?.prices || {});
-  // 장비 이름별 그림: 장착 장비에서 찾은 것(기억함)과 사이트에 있는 보스 장비 그림
+  // 장비 이름별 그림: 장착 장비에서 찾은 것(기억함)과 사이트에 있는 보스·강화 장비 그림
   const [icons, setIcons] = useState<Record<string, string>>(memory?.icons || {});
   const [bossIcons, setBossIcons] = useState<Record<string, string>>({});
+  const [equipIcons, setEquipIcons] = useState<Record<string, string>>({});
   const [applied, setApplied] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
@@ -74,13 +77,23 @@ export function EnhancementPanel({
           setBossIcons(Object.fromEntries(items.map(({ name, icon }) => [name, icon])));
       })
       .catch(() => {});
+    fetch('/equip-icons.json')
+      .then((response) => response.json())
+      .then((data) => {
+        const items = Object.entries(equipIconsSchema.parse(data));
+        if (mounted.current)
+          setEquipIcons(
+            Object.fromEntries(items.map(([name, id]) => [name, `/equip-icons/${id}.png`])),
+          );
+      })
+      .catch(() => {});
     return () => {
       mounted.current = false;
     };
   }, []);
 
   const settings = { levels, mvp, pc, huntIncluded };
-  const itemIcons = { ...bossIcons, ...icons };
+  const itemIcons = { ...equipIcons, ...bossIcons, ...icons };
   // 큐브 아이템은 메소가 들지 않아 비용 계산에서 뺀다.
   const saved = useMemo(() => enhancementDays(assets.expenses), [assets.expenses]);
   const { paid, total, counted, missingItems, excludedGroups } = useMemo(() => {
