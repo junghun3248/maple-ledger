@@ -47,13 +47,21 @@
   color: var(--text);
   font: inherit;
 }
-.enh-form .enh-check {
+.enh-form .enh-check,
+.enh-review > .enh-check {
   display: flex;
   align-items: center;
   gap: 6px;
   font-weight: 400;
   color: var(--text-2);
   flex-basis: 100%;
+}
+.enh-panel .enh-note a {
+  text-decoration: underline;
+}
+.enh-review > .enh-check {
+  margin-top: 12px;
+  font-size: 13px;
 }
 .enh-review {
   margin-top: 20px;

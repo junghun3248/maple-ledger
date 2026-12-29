@@ -11,9 +11,9 @@ import '@/components/ledger/ledger.css';
 import './income.css';
 import './asset.css';
 
-/** 강화 메뉴의 "내 강화 기록". 수입·목표의 패널과 같은 것을 쓴다. */
+/** 강화 메뉴의 "내 강화 기록". 조회한 이력만 보여 준다. */
 export function EnhanceLogPage() {
-  const { name, status, busy, failed, assets, load, save } = useAssetLedger();
+  const { name, status, busy, failed, load } = useAssetLedger();
   const [opened, setOpened] = useState(false);
   return (
     <div className="income-page">
@@ -33,20 +33,14 @@ export function EnhanceLogPage() {
           <BookPrompt
             icon={History}
             title="장비별 강화 내역을 모아 보세요"
-            detail="기록장을 열면 큐브와 스타포스 내역을 조회하고 강화 비용을 기록할 수 있어요."
+            detail="기록장을 열면 큐브와 스타포스 내역을 조회할 수 있어요."
             busy={busy}
             error={failed ? status : undefined}
             onRetry={() => void load()}
             onOpen={() => setOpened(true)}
           />
         ) : (
-          <EnhancementPanel
-            key={name}
-            book={name}
-            assets={assets}
-            disabled={busy || !name}
-            save={save}
-          />
+          <EnhancementPanel key={name} book={name} disabled={busy} />
         )}
       </main>
       {opened && <BookDialog onClose={() => setOpened(false)} onOpened={load} />}

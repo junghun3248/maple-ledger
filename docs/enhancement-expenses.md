@@ -1,6 +1,6 @@
 # 강화 비용 (스타포스·잠재능력 이력)
 
-`/income`의 **강화 비용** 패널과 `/enhance-log`(강화 메뉴의 **내 강화 기록**)에서 넥슨 확률형 이력 API로 강화에 쓴 메소를 계산해 기록에서 뺀다.
+`/income`의 **강화 비용** 패널에서 넥슨 확률형 이력 API로 강화에 쓴 메소를 계산해 기록에서 뺀다. `/enhance-log`(강화 메뉴의 **내 강화 기록**)는 조회한 이력만 보여 준다.
 처음 설계와 비용 정규화는 Codex(2026-11-11)가 만들었고, Claude가 현재 화면 구조에 맞게 옮겼다.
 
 ## 구성
@@ -8,7 +8,8 @@
 - `contracts/ledger/enhancement-schema.ts`: 이력 조회·장비 레벨 조회 요청과 정규화 응답 계약
 - `server/ledger/enhancement-history.ts`: 넥슨 `history/starforce`, `history/potential`, `history/cube` 페이지 조회와 정규화, 장착·프리셋 장비 레벨 조회
 - `features/income/enhancement-model.ts`: 비용표, 비용 계산, 이력 ID 해시와 중복 제거, 날짜별 합계
-- `features/income/EnhancementQuery.tsx`, `enhancement-range.ts`에서 기간과 순차 조회를 처리하고 `EnhancementPanel.tsx`에서 조건 확인, 기록 반영과 날짜별 삭제를 맡는다.
+- `features/income/EnhancementQuery.tsx`, `enhancement-range.ts`에서 기간과 순차 조회를 처리하고 `EnhancementCostPanel.tsx`(`/income`)에서 기록 반영과 날짜별 삭제, `EnhancementPanel.tsx`(`/enhance-log`)에서 내역 보기를 맡는다.
+- `features/income/useEnhancementHistory.ts`, `EnhancementConditions.tsx`: 두 화면이 함께 쓰는 이력과 계산 조건. 조회한 이력은 `enhancement-session.ts`가 탭 메모리에만 두어 화면을 옮겨도 다시 조회하지 않는다. 새로고침하면 사라진다.
 - `features/income/CubeLog.tsx`, `StarforceLog.tsx`: 장비별 큐브·스타포스 내역([설명](enhancement-luck.md))
 - 저장은 기존 `finance` 저장(기록장 ID·revision 검증)을 쓴다. DB 마이그레이션은 없다.
 
@@ -24,7 +25,7 @@
 
 - 비용표가 바뀐 2026-10-22 이후 이력만 계산한다. 실제 차감액이 아닌 **추정값**이다.
 - 잠재능력: 메소 잠재능력·에디셔널 재설정만. 재설정 **전** 등급과 장비 레벨로 계산하고, 결과 옵션 1~3개는 1회, 6개는 2회, 9개는 3회로 본다.
-- 스타포스: 이력에 장비 레벨이 없어 현재 장착·프리셋 장비에서 같은 이름의 레벨을 찾는다. 못 찾으면 화면에서 입력한다. 직접 입력한 레벨은 다음에 다시 쓰고, 자동으로 찾은 레벨이 있으면 그 값을 우선한다.
+- 스타포스: 이력에 장비 레벨이 없어 현재 장착·프리셋 장비, `public/equip-levels.json` 순서로 같은 이름의 레벨을 찾는다. 못 찾으면 화면에서 입력한다. 직접 입력한 레벨은 다음에 다시 쓰고, 자동으로 찾은 레벨이 있으면 그 값을 우선한다.
 - 레벨은 10 단위로 내린다. MVP·PC방 할인은 사용자가 선택하며 17성 미만 시도에만 적용한다. 기록에 반영할 때 고른 할인은 기록장마다 브라우저에 기억해 다음에 불러온다.
 - 이벤트 비용 할인은 적용 범위를 확인할 수 있을 때만 반영한다. 파괴 방지는 15~17성에서 기본 비용 2배를 더한다.
 - 슈페리얼, 주문서·특수 재화, 특수 필드, 프로텍트 실드, 복구·전승, 범위를 알 수 없는 이벤트는 계산에서 뺀다.

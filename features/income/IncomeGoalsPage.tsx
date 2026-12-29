@@ -8,7 +8,7 @@ import { koreaDate } from '@/lib/ledger/korea-date';
 import { useAssetLedger } from './useAssetLedger';
 import { recentNetHistory } from './asset-model';
 import { GoalsPanel } from './GoalsPanel';
-import { EnhancementPanel } from './EnhancementPanel';
+import { EnhancementCostPanel } from './EnhancementCostPanel';
 import '@/components/ledger/ledger.css';
 import './income.css';
 import './asset.css';
@@ -69,7 +69,7 @@ export function IncomeGoalsPage() {
               <IncomeChart records={records} bosses={bosses} expenses={assets.expenses} />
             </Suspense>
             {/* 기록장이 바뀌면 패널을 새로 만들어 이전 기록장의 조회 결과·진행 중 조회를 버린다. */}
-            <EnhancementPanel
+            <EnhancementCostPanel
               key={name}
               book={name}
               assets={assets}
