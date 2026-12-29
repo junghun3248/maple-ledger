@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { PageLink } from '@/components/ledger/PageLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AssetSettings } from '@/contracts/ledger/finance-schema';
 import { errorMessage } from '@/lib/ledger/api';
@@ -115,7 +115,8 @@ export function EnhancementCostPanel({
       <h2>강화 비용</h2>
       <p className="enh-note">
         스타포스와 잠재능력에 쓴 메소를 수입 기록과 목표 진행률에서 빼요. 2026-10-22부터의 이력을
-        계산해요. 장비별 결과는 <Link href="/enhance-log">내 강화 기록</Link>에서 볼 수 있어요.
+        계산해요. 장비별 결과는 <PageLink href="/enhance-log">내 강화 기록</PageLink>에서 볼 수
+        있어요.
       </p>
       <EnhancementQuery
         working={working}

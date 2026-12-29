@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { PageLink } from '@/components/ledger/PageLink';
 import { useState } from 'react';
 import { Star } from 'lucide-react';
 import { Tabs } from 'radix-ui';
@@ -75,8 +75,8 @@ export function EnhancementPanel({ book, disabled }: { book: string; disabled: b
           <EnhancementConditions history={history} disabled={working || disabled} />
           <p className="enh-note">
             쓴 메소를 수입에서 빼려면{' '}
-            <Link href="/income#enhance-cost">수입·목표에서 기록에 반영</Link>하세요. 지금 조회한
-            이력을 그대로 써요.
+            <PageLink href="/income#enhance-cost">수입·목표에서 기록에 반영</PageLink>하세요. 지금
+            조회한 이력을 그대로 써요.
           </p>
         </div>
       )}

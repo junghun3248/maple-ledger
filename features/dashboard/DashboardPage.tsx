@@ -3,7 +3,7 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { groups } from '@/components/ledger/navigation-groups';
 import { PageHeading } from '@/components/ledger/PageHeading';
-import Link from 'next/link';
+import { PageLink } from '@/components/ledger/PageLink';
 import { useRouter } from 'next/navigation';
 import { BookDialog } from '@/components/ledger/BookDialog';
 import { money } from '@/lib/ledger/format';
@@ -82,12 +82,12 @@ export function DashboardPage({
                 .flatMap((group) => group.pages)
                 .filter((page) => page.path !== '/')
                 .map(({ path, name, hint, icon: Icon }) => (
-                  <Link key={path} href={path}>
+                  <PageLink key={path} href={path}>
                     <Icon size={25} aria-hidden="true" />
                     <strong>{name}</strong>
                     <span>{hint}</span>
                     <ChevronRight size={16} aria-hidden="true" />
-                  </Link>
+                  </PageLink>
                 ))}
             </nav>
           </>
@@ -120,7 +120,7 @@ export function DashboardPage({
               <article>
                 <span>지금까지 모은 메소</span>
                 <strong>{money(total)} 메소</strong>
-                <Link href="/income">수입 그래프 보기 →</Link>
+                <PageLink href="/income">수입 그래프 보기 →</PageLink>
               </article>
             </section>
             <div className="dash-grid">
@@ -134,7 +134,7 @@ export function DashboardPage({
               <section className="dash-panel">
                 <div className="dash-panel-head">
                   <h2>최근 활동</h2>
-                  <Link href="/hunting">기록 보기 →</Link>
+                  <PageLink href="/hunting">기록 보기 →</PageLink>
                 </div>
                 {activity.length ? (
                   <ul className="dash-activity">

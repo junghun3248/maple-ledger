@@ -1,9 +1,11 @@
 'use client';
-import Link from 'next/link';
 import { useEffect } from 'react';
 import { RefreshCw, House } from 'lucide-react';
 import { claimModuleReload } from './module-reload';
 import './page-error.css';
+
+/** 화면이 깨진 상태라 홈은 새로 불러온다. */
+const HOME = '/';
 
 export function PageError({ error }: { error: Error }) {
   useEffect(() => {
@@ -22,10 +24,10 @@ export function PageError({ error }: { error: Error }) {
           <RefreshCw size={16} aria-hidden="true" />
           다시 불러오기
         </button>
-        <Link href="/" prefetch={false}>
+        <a href={HOME}>
           <House size={16} aria-hidden="true" />
           홈으로
-        </Link>
+        </a>
       </div>
     </main>
   );

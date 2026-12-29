@@ -14,6 +14,15 @@ const eslintConfig = defineConfig([
     'work/**',
   ]),
   {
+    rules: {
+      // 배포 빌드에서 next/link를 누르면 이동하지 않는다(vinext 1.0.0-beta.5).
+      'no-restricted-imports': [
+        'error',
+        { name: 'next/link', message: '@/components/ledger/PageLink를 쓰세요.' },
+      ],
+    },
+  },
+  {
     files: ['components/ui/**/*.{ts,tsx}', 'hooks/use-mobile.ts'],
     rules: {
       // These files are vendored verbatim from shadcn@4.17.0. Keep the

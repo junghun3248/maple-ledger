@@ -1,7 +1,7 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import Link from 'next/link';
+import { PageLink } from '@/components/ledger/PageLink';
 import { BookOpen, ChevronDown, Menu, X, MessageCircle } from 'lucide-react';
 import './site-nav.css';
 import { VisitorCount } from './VisitorCount';
@@ -40,11 +40,11 @@ export function Navigation() {
   return (
     <div className="maple-sitebar" ref={root}>
       <div className="maple-sitebar-inner">
-        <Link className="maple-home" href="/">
+        <PageLink className="maple-home" href="/">
           <BookOpen size={20} aria-hidden />
           메소저장소
           <small className="maple-tagline">메이플 가계부</small>
-        </Link>
+        </PageLink>
         <button
           className="maple-menu"
           ref={trigger}
